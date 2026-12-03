@@ -35,6 +35,11 @@ describe('ReportDetailModal', () => {
     expect(within(dialog).getByRole('button', { name: /Alquiler.*Inmobiliaria Lima · BCP Débito · 01 may\..*−S\/ 1,900\.00/ })).toBeVisible();
   });
 
+  it('keeps the monthly chart from shrinking inside the scrollable body', () => {
+    setup();
+    expect(screen.getByTestId('report-detail-trend')).toHaveClass('shrink-0');
+  });
+
   it('uses income wording and the dollar caption', () => {
     setup({ shareNoun: 'ingreso', currency: 'USD', detail: { currency: 'USD', label: 'Sueldo', total: 10, transactions: 1, average: 10, share: 100, monthly: [] }, rows: [] });
     expect(screen.getByText('100.0 % del ingreso')).toBeVisible();

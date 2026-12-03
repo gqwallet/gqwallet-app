@@ -113,10 +113,10 @@ export function TransactionsPage() {
       />
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none]">
+          {merchant && <Chip label={`Comercio: ${merchant}`} icon="close" ariaLabel={`Quitar filtro de comercio ${merchant}`} isSelected={false} onClick={removeMerchant} />}
           <Chip label={`Mes: ${filters.month ? formatMonth(filters.month, true) : 'Rango'}`} isSelected onClick={() => setIsFilterOpen(true)} />
           <Chip label={`Moneda: ${filters.currency || 'Todas'}`} isSelected onClick={() => setIsFilterOpen(true)} />
           <Chip label="Más filtros" icon="tune" onClick={() => setIsFilterOpen(true)} />
-          {merchant && <Chip label={`Comercio: ${merchant}`} icon="close" ariaLabel={`Quitar filtro de comercio ${merchant}`} isSelected={false} onClick={removeMerchant} />}
           {isFiltered && <Chip label="Limpiar filtros" icon="close" onClick={clear} />}
         </div>
         {isFiltered && (

@@ -112,7 +112,7 @@ export function CopyLimitsModal({
           <BreakdownRow label={`Se crearán en ${target}`} value={String(counts.toCreate)} tone="total" />
         </div>
       )}
-      {hasPreviewError && <Callout tone="danger" title="No pudimos calcular la copia" text="Revisa tu conexión e inténtalo otra vez. Tus límites no cambiarán." />}
+      {hasPreviewError && <Callout tone="danger" title="No pudimos calcular la copia" text="Revisa tu conexión e inténtalo otra vez. Tus límites no cambiaron." />}
       {!hasPreviewError && nothingToCopy && <Callout tone="warning" title="Nada por copiar" text={nothingToCopy} />}
       {copyError && <Callout tone="danger" text={copyError} />}
     </Modal>

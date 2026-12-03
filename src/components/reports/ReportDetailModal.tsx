@@ -107,7 +107,7 @@ export function ReportDetailModal({
             <StatCard size="report" icon="account_balance_wallet" label="Total" value={formatMoney(detail.total, currency)} detail={`${formatPercent(detail.share)} del ${shareNoun}`} tone="neutral" />
             <StatCard size="report" icon="receipt_long" label="Movimientos" value={String(detail.transactions)} detail={`Promedio ${formatMoney(detail.average, currency)}`} tone="neutral" />
           </div>
-          <BarChart isCompact caption={`Por mes (${currencySymbol(currency)})`} label="Por mes" data={bars} />
+          <div className="shrink-0" data-testid="report-detail-trend"><BarChart isCompact caption={`Por mes (${currencySymbol(currency)})`} label="Por mes" data={bars} /></div>
           <h3 className="text-subtitle">Movimientos · {detail.transactions}</h3>
         </>
       )}

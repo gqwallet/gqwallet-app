@@ -111,7 +111,7 @@ export function BudgetPage() {
                 ]} />
             </Card>}
             {isEmptyMonth && (
-              <Card className="mb-4 lg:mb-6">
+              <div className="mb-4 lg:mb-6">
                 <EmptyState
                   icon="account_balance_wallet"
                   title={`${formatMonth(period)} aún no tiene límites`}
@@ -120,7 +120,7 @@ export function BudgetPage() {
                     : 'Define tu primer límite para empezar a controlar tus gastos.'}
                   action={canShortcut ? <Button label={`Copiar desde ${sourceName(defaultSource)}`} icon="add" onClick={openCopy} /> : <Button label="Definir límite" icon="add" onClick={() => setLimitCategory('')} />}
                 />
-              </Card>
+              </div>
             )}
             {(!isEmptyMonth || status.lines.length > 0) && <Card title="Por categoría" className="mb-4">
               <DataTable

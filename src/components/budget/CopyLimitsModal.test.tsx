@@ -70,7 +70,7 @@ describe('CopyLimitsModal', () => {
     const props = setup({ counts: null, hasPreviewError: true });
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('No pudimos calcular la copia');
-    expect(alert).toHaveTextContent('Revisa tu conexión e inténtalo otra vez. Tus límites no cambiarán.');
+    expect(alert).toHaveTextContent('Revisa tu conexión e inténtalo otra vez. Tus límites no cambiaron.');
     expect(screen.queryByRole('button', { name: 'Copiar límites' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(props.onRetry).toHaveBeenCalledTimes(1);
