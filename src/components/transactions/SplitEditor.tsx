@@ -57,7 +57,7 @@ export interface SplitEditorProps {
 export function SplitEditor({ parts, mode, symbol, summary, onPickCategory, onChangeValue, onRemove, onAdd, onModeChange, onSingle }: SplitEditorProps) {
   const [label, ...rest] = summary.text.split(/ (.*)/s);
   return (
-    <div className="flex flex-col gap-4 lg:col-span-2">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-label text-content-secondary">{`Categorías · ${parts.length} de ${MAX_SPLIT_PARTS}`}</span>
         <div role="group" aria-label="Unidad del reparto" className="flex w-fit shrink-0 gap-1 rounded-full border border-line-subtle bg-surface-card p-1">
@@ -66,8 +66,8 @@ export function SplitEditor({ parts, mode, symbol, summary, onPickCategory, onCh
         </div>
       </div>
       {parts.map((part, index) => (
-        <div key={index} className="grid grid-cols-[minmax(0,1fr)_112px_40px] items-start gap-2 lg:grid-cols-[minmax(0,1fr)_160px_40px]">
-          <PickerField label={`Categoría ${index + 1}`} valueText={part.categoryName} placeholder="Elige una categoría" error={part.categoryError} onOpen={() => onPickCategory(index)} />
+        <div key={index} className="grid grid-cols-[minmax(0,1fr)_112px_40px] items-start gap-2">
+          <PickerField label={`Categoría ${index + 1}`} valueText={part.categoryName} placeholder="Elige una categoría" error={part.categoryError} isMultiline onOpen={() => onPickCategory(index)} />
           <TextField
             label={mode === 'PERCENT' ? '%' : 'Monto'}
             inputMode="decimal"

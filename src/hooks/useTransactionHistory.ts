@@ -19,13 +19,14 @@ import { formatMoney } from '@/utils/format';
  *
  * @param filter - Server side history filters.
  * @param monthLabel - Month name for total labels.
+ * @param categoryName - Name of the `categoryId` filter; titles split rows with the filtered category instead of the principal one.
  * @returns Day groups, totals and incremental loading actions.
  * @example
  * ```ts
  * const history = useTransactionHistory({ currency: 'PEN' }, null);
  * ```
  */
-export function useTransactionHistory(filter: TransactionFilter, monthLabel: string | null) {
+export function useTransactionHistory(filter: TransactionFilter, monthLabel: string | null, categoryName?: string | null) {
   const key = JSON.stringify(filter);
   const list = useInfiniteList((page, signal) => transactionsService.listLedger({ ...filter, page, size: 20 }, signal), key);
   const totals = useResource(async (signal) => {
@@ -46,9 +47,10 @@ export function useTransactionHistory(filter: TransactionFilter, monthLabel: str
     const parts = isMovement ? entry.splitCount ?? 0 : 0;
     const isSplit = entry.status !== 'VOIDED' && (parts > 1 || portion !== null);
     const detail = (entry.entryType === 'TRANSFER' ? [entry.paymentMethod.label, entry.description] : [entry.merchant ?? entry.description, entry.paymentMethod.label, portion !== null ? `Parte de ${formatMoney(entry.amount, entry.currency)}` : null]).filter(Boolean).join(' · ');
+    const title = portion !== null && categoryName ? categoryName : parts > 1 && portion === null ? `${entry.title} + ${parts - 1}` : entry.title;
     const item = { id: entry.id, type: isMovement ? 'transaction' as const : 'transfer' as const,
-      date: entry.economicDate, title: parts > 1 && portion === null ? `${entry.title} + ${parts - 1}` : entry.title, detail,
-      icon: isMovement ? categoryIcon(entry.title) : 'swap_horiz', amount: portion ?? entry.amount, currency: entry.currency,
+      date: entry.economicDate, title, detail,
+      icon: isMovement ? categoryIcon(title) : 'swap_horiz', amount: portion ?? entry.amount, currency: entry.currency,
       isIncome: entry.nature === 'INCOME', isVoided: entry.status === 'VOIDED', badge: entry.status === 'VOIDED' ? 'Anulado' : !isMovement ? 'Transferencia' : isSplit ? 'Dividido' : null, isSplitBadge: isSplit };
     const last = days.at(-1);
     if (last?.date === item.date) last.items.push(item); else days.push({ date: item.date, items: [item] });

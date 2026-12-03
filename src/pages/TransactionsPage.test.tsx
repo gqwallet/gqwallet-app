@@ -12,7 +12,7 @@ import { TransactionsPage } from '@/pages/TransactionsPage';
 
 const { history } = vi.hoisted(() => ({ history: vi.fn() }));
 vi.mock('@/hooks/useTransactionHistory', () => ({ useTransactionHistory: (...args: unknown[]) => history(...args) }));
-vi.mock('@/hooks/useCategories', () => ({ useCategories: () => ({ categories: [] }) }));
+vi.mock('@/hooks/useCategories', () => ({ useCategories: (nature: string) => ({ categories: nature === 'EXPENSE' ? [{ id: 'cat-1', name: 'Alquiler', nature: 'EXPENSE', status: 'ACTIVE' }] : [] }) }));
 vi.mock('@/hooks/useInstruments', () => ({ useInstruments: () => ({ instruments: { accounts: [], cards: [], names: {} } }) }));
 
 beforeEach(() => {
@@ -59,4 +59,12 @@ it('removes the merchant filter with its chip', async () => {
   expect(screen.queryByText('Comercio: Tambo')).not.toBeInTheDocument();
   expect(lastFilter().merchant).toBeUndefined();
   expect(lastFilter()).toMatchObject({ currency: 'PEN' });
+});
+
+it('passes the name of the filtered category so split rows are titled by it', () => {
+  renderAt('/movimientos?categoryId=cat-1');
+  expect(history.mock.calls.at(-1)![2]).toBe('Alquiler');
+  history.mockClear();
+  renderAt('/movimientos');
+  expect(history.mock.calls.at(-1)![2]).toBeNull();
 });

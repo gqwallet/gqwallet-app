@@ -87,7 +87,7 @@ describe('parts (S2, S3)', () => {
     openSplit('100.01');
     fireEvent.click(screen.getByRole('button', { name: '%' }));
     fireEvent.change(amounts()[0], { target: { value: '33.33' } });
-    expect(screen.getByText('= S/ 33.33')).toBeVisible();
+    expect(screen.queryByText('= S/ 33.33')).not.toBeInTheDocument();
     expect(amounts()[1]).toHaveValue('66.67');
     expect(screen.getByText('= S/ 66.68')).toBeVisible();
     expect(summary()).toHaveTextContent('Asignado 100 % · S/ 100.01');
@@ -98,7 +98,8 @@ describe('parts (S2, S3)', () => {
     fireEvent.change(amounts()[0], { target: { value: '70' } });
     fireEvent.click(screen.getByRole('button', { name: '%' }));
     expect(amounts()[0]).toHaveValue('70');
-    expect(screen.getByText('= S/ 70.00')).toBeVisible();
+    expect(screen.getByText('= S/ 30.00')).toBeVisible();
+    expect(screen.queryByText('= S/ 70.00')).not.toBeInTheDocument();
   });
 });
 
@@ -211,7 +212,10 @@ describe('editing (S9 C2)', () => {
     expect(screen.getByText('Categorías · 2 de 5')).toBeVisible();
     expect(amounts().map((field) => field.value)).toEqual(['70.00', '30.00']);
     expect(within(pickers()[1]).getByText('Limpieza')).toBeVisible();
+    expect(screen.queryByText('Se completa con el saldo')).not.toBeInTheDocument();
     fireEvent.change(amounts()[0], { target: { value: '60' } });
+    expect(summary()).toHaveTextContent('Faltan S/ 10.00');
+    fireEvent.change(amounts()[1], { target: { value: '40' } });
     expect(summary()).toHaveTextContent('Asignado S/ 100.00 de S/ 100.00');
     fireEvent.submit(form());
     expect(input.onSubmit).toHaveBeenCalledWith(expect.objectContaining({ splits: [{ categoryId: 'k1', amount: 60 }, { categoryId: 'k2', amount: 40 }] }));
@@ -230,5 +234,32 @@ describe('editing (S9 C2)', () => {
     const input = props({ initial: legacy });
     render(<TransactionForm {...input} />);
     expect(screen.queryByText(/Categorías · /)).not.toBeInTheDocument();
+  });
+});
+
+describe('layout and details vs Figma', () => {
+  it('uses the add icon for the entry link', () => {
+    render(<TransactionForm {...props()} />);
+    const link = screen.getByRole('button', { name: 'Dividir en varias categorías' });
+    expect(within(link).getByText('add')).toBeInTheDocument();
+    expect(within(link).queryByText('call_split')).not.toBeInTheDocument();
+  });
+  it('keeps the editor in one column and lets part categories wrap instead of truncating', () => {
+    render(<TransactionForm {...props()} />);
+    openSplit();
+    expect(screen.getByRole('group', { name: 'Unidad del reparto' }).parentElement?.parentElement).not.toHaveClass('lg:col-span-2');
+    expect(within(pickers()[0]).getByText('Comida')).not.toHaveClass('truncate');
+  });
+  it('does not offer to split an expense that settles a fixed payment (S3)', () => {
+    const base: Transaction = {
+      id: 't1', nature: 'EXPENSE', amount: 100, currency: 'PEN', categoryId: 'k1', economicDate: '2026-06-03', paymentMethodKind: null, instrumentId: null,
+      cycleClosingDate: null, description: null, merchant: null, essentiality: null, mood: null, incomeType: null, incomeSource: null, incomeFrequency: null,
+      paymentDueId: 'due-1', status: 'ACTIVE', voidReason: null, registeredAt: '2026-06-03T12:00:00Z', updatedAt: null, splits: [],
+    };
+    const { rerender } = render(<TransactionForm {...props({ initial: base })} />);
+    expect(screen.queryByRole('button', { name: 'Dividir en varias categorías' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Categoría/ })).toHaveTextContent('Comida');
+    rerender(<TransactionForm {...props({ initial: { ...base, paymentDueId: null } })} />);
+    expect(screen.getByRole('button', { name: 'Dividir en varias categorías' })).toBeVisible();
   });
 });

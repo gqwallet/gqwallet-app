@@ -71,3 +71,18 @@ describe('split expenses in the ledger (S5, C2, C3)', () => {
     await waitFor(() => expect(result.current.data?.days[0].items[0]).toMatchObject({ badge: 'Anulado', isSplitBadge: false }));
   });
 });
+
+describe('category filter title (S5, C3)', () => {
+  it('titles a split row with the filtered category, not the principal one', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, title: 'Comida', amount: 100, splitCount: 2, categoryAmount: 30 }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({ categoryId: 'k2' }, null, 'Limpieza'));
+    await waitFor(() => expect(result.current.data?.days).toHaveLength(1));
+    expect(result.current.data!.days[0].items[0]).toMatchObject({ title: 'Limpieza', icon: 'sell', amount: 30, detail: 'Tambo · BCP · Parte de S/ 100.00', badge: 'Dividido' });
+  });
+  it('keeps the entry title when the filter name is unknown or the row is not a portion', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, title: 'Comida', amount: 100, splitCount: 2, categoryAmount: 30 }, { ...entry, id: 't2', title: 'Movilidad', categoryAmount: 10 }], page: 0, size: 20, totalElements: 2, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({ categoryId: 'k2' }, null, null));
+    await waitFor(() => expect(result.current.data?.days).toHaveLength(1));
+    expect(result.current.data!.days[0].items.map((item) => item.title)).toEqual(['Comida', 'Movilidad']);
+  });
+});

@@ -95,7 +95,7 @@ export function TransactionForm(props: TransactionFormProps) {
   const [splitMode, setSplitMode] = useState<SplitMode>('AMOUNT');
   const [splitRows, setSplitRows] = useState<SplitRow[] | null>(() => {
     const parts = initial?.nature === 'EXPENSE' ? initial.splits ?? [] : [];
-    return parts.length >= MIN_SPLIT_PARTS ? parts.map((part, index) => ({ categoryId: part.categoryId, value: part.amount.toFixed(2), edited: index < parts.length - 1 })) : null;
+    return parts.length >= MIN_SPLIT_PARTS ? parts.map((part) => ({ categoryId: part.categoryId, value: part.amount.toFixed(2), edited: true })) : null;
   });
   const [suggestion, setSuggestion] = useState<string | null>(null);
 
@@ -178,7 +178,7 @@ export function TransactionForm(props: TransactionFormProps) {
       categoryError: errors.splitCategories?.[index],
       value: split.values[index],
       amountError: errors.splitAmounts?.[index] ?? (isOver && isLast ? 'La suma supera el importe' : undefined),
-      helper: isPercent ? (amountPart === null ? undefined : `= ${formatMoney(amountPart, currency)}`) : isLast && !row.edited ? 'Se completa con el saldo' : undefined,
+      helper: isPercent ? (!isLast || amountPart === null ? undefined : `= ${formatMoney(amountPart, currency)}`) : isLast && !row.edited ? 'Se completa con el saldo' : undefined,
     };
   }) : [];
   const summary = (() => {
@@ -274,7 +274,7 @@ export function TransactionForm(props: TransactionFormProps) {
                 error={errors.categoryId}
                 className="self-stretch"
               />
-              {isExpense && <Button label="Dividir en varias categorías" icon="call_split" variant="ghost" onClick={startSplit} />}
+              {isExpense && !initial?.paymentDueId && <Button label="Dividir en varias categorías" icon="add" variant="ghost" onClick={startSplit} />}
             </div>
           )}
           <TextField label="Fecha económica" type="date" min={MIN_DATE} value={date} onChange={setDate} helper={!initial && isExpense ? 'Por defecto, hoy (hora de Lima).' : undefined} />

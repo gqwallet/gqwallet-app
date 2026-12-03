@@ -99,6 +99,7 @@ describe('TransactionDetailPage', () => {
     expect(screen.getAllByLabelText('Monto').map((field) => (field as HTMLInputElement).value)).toEqual(['70.00', '30.00']);
     await userEvent.clear(screen.getAllByLabelText('Monto')[0]);
     await userEvent.type(screen.getAllByLabelText('Monto')[0], '60');
+    await userEvent.clear(screen.getAllByLabelText('Monto')[1]);
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() => expect(hook.update).toHaveBeenCalled());
     expect(hook.update).toHaveBeenCalledWith(expect.objectContaining({ categoryId: 'k1', splits: [{ categoryId: 'k1', amount: 60 }, { categoryId: 'k2', amount: 40 }] }));
