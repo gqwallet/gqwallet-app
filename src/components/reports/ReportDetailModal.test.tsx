@@ -7,7 +7,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ReportDetailModal, type ReportDetailModalProps } from '@/components/reports/ReportDetailModal';
+import { shortAmount, ReportDetailModal, type ReportDetailModalProps } from '@/components/reports/ReportDetailModal';
 
 function setup(overrides: Partial<ReportDetailModalProps> = {}) {
   const props: ReportDetailModalProps = {
@@ -20,6 +20,14 @@ function setup(overrides: Partial<ReportDetailModalProps> = {}) {
   render(<ReportDetailModal {...props} />);
   return props;
 }
+
+describe('shortAmount', () => {
+  it('shortens thousands and rounds smaller amounts', () => {
+    expect(shortAmount(1485.22)).toBe('1.5k');
+    expect(shortAmount(378.4)).toBe('378');
+    expect(shortAmount(0)).toBe('0');
+  });
+});
 
 describe('ReportDetailModal', () => {
   it('shows total, share, count, average, monthly bars and movements', () => {

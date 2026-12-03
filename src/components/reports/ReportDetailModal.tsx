@@ -75,13 +75,18 @@ export interface ReportDetailModalProps {
  * <ReportDetailModal isOpen title="Alquiler" description="Categoría · Gastos de 2026 en soles" currency="PEN" shareNoun="gasto" detail={detail} isLoading={false} hasError={false} onRetry={retry} rows={rows} hasMoreRows={false} isLoadingMore={false} hasRowsError={false} onLoadMore={more} onSelectRow={open} onOpenMovements={go} onClose={close} />
  * ```
  */
+/** Short amount for crowded charts: 1,485.22 becomes 1.5k and 378.40 becomes 378. */
+export function shortAmount(value: number): string {
+  return Math.abs(value) >= 1000 ? `${(value / 1000).toFixed(1)}k` : String(Math.round(value));
+}
+
 export function ReportDetailModal({
   isOpen, title, description, currency, shareNoun, icon = 'category', detail, isLoading, hasError, onRetry, rows, hasMoreRows, isLoadingMore, hasRowsError, onLoadMore, onSelectRow, onOpenMovements, onClose,
 }: ReportDetailModalProps) {
   const bars = (detail?.monthly ?? []).map((slice) => ({
     label: MONTHS_LONG[Number(slice.label.slice(5, 7)) - 1]?.slice(0, 3) ?? slice.label,
     value: slice.amount,
-    valueLabel: formatAmount(slice.amount),
+    valueLabel: (detail?.monthly.length ?? 0) > 6 ? shortAmount(slice.amount) : formatAmount(slice.amount),
     tone: shareNoun === 'gasto' ? ('primary' as const) : ('success' as const),
   }));
   return (
