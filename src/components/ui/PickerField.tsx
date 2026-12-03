@@ -22,6 +22,8 @@ export interface PickerFieldProps {
   helper?: ReactNode;
   /** Error message. */
   error?: string | null;
+  /** Exposes the full value as the native tooltip, for compact fields where it truncates. */
+  hasTitle?: boolean;
   /** Layout utilities. */
   className?: string;
 }
@@ -34,7 +36,7 @@ export interface PickerFieldProps {
  * <PickerField label={label} valueText={name} placeholder={placeholder} onOpen={open} />
  * ```
  */
-export function PickerField({ label, valueText, placeholder, onOpen, helper, error, className }: PickerFieldProps) {
+export function PickerField({ label, valueText, placeholder, onOpen, helper, error, hasTitle = false, className }: PickerFieldProps) {
   const id = useId();
   const hint = error || helper;
   return (
@@ -47,8 +49,10 @@ export function PickerField({ label, valueText, placeholder, onOpen, helper, err
         aria-labelledby={`${id}-label ${id}-value`}
         aria-invalid={Boolean(error) || undefined}
         onClick={onOpen}
+        title={hasTitle && valueText ? valueText : undefined}
         className={cn(
-          'flex h-11 items-center justify-between gap-2 rounded-md border bg-surface-card px-3 text-left focus-visible:outline-2 focus-visible:outline-primary',
+          'flex items-center justify-between gap-2 rounded-md border bg-surface-card px-3 text-left focus-visible:outline-2 focus-visible:outline-primary',
+          'h-11',
           error ? 'border-danger' : 'border-line-outline',
         )}
       >

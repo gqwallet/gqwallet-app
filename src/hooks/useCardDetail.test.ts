@@ -41,5 +41,18 @@ describe('useCardDetail', () => {
     await waitFor(() => expect(result.current.data?.expenses.map((item) => item.id)).toEqual(['previous-cutoff', 'current']));
     expect(transactionsService.list).toHaveBeenLastCalledWith(expect.objectContaining({ from: '2026-05-10', to: '2026-06-10' }), expect.any(AbortSignal));
   });
-
+  it('shows the principal category plus the other parts and flags split expenses (S5)', async () => {
+    const expense: Transaction = {
+      id: 'split', nature: 'EXPENSE', amount: 100, currency: 'PEN', categoryId: 'k1', economicDate: '2026-06-01', paymentMethodKind: 'CARD', instrumentId: 'c1', cycleClosingDate: '2026-06-10',
+      description: null, merchant: 'Plaza Vea', essentiality: null, mood: null, incomeType: null, incomeSource: null, incomeFrequency: null, paymentDueId: null, status: 'ACTIVE', voidReason: null,
+      registeredAt: '2026-06-01T12:00:00Z', updatedAt: null,
+      splits: [{ categoryId: 'k1', categoryName: 'Comida', amount: 70 }, { categoryId: 'k2', categoryName: 'Limpieza', amount: 30 }],
+    };
+    vi.mocked(transactionsService.listCategories).mockResolvedValueOnce([{ id: 'k1', name: 'Comida', nature: 'EXPENSE', status: 'ACTIVE' }]);
+    vi.mocked(transactionsService.list).mockResolvedValueOnce({ content: [expense, { ...expense, id: 'single', splits: [] }], totals: [], page: 0, size: 20, totalElements: 2, totalPages: 1 });
+    const { result } = renderHook(() => useCardDetail('c1'));
+    await waitFor(() => expect(result.current.data?.expenses).toHaveLength(2));
+    expect(result.current.data?.expenses[0]).toMatchObject({ id: 'split', category: 'Comida + 1', amount: 100, isSplit: true });
+    expect(result.current.data?.expenses[1]).toMatchObject({ id: 'single', category: 'Comida', isSplit: false });
+  });
 });

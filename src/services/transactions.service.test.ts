@@ -50,3 +50,18 @@ describe('transactionsService', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/transactions', { params: { merchant: 'Tambo', currency: 'PEN' }, signal: undefined });
   });
 });
+
+describe('transactionsService splits (C1)', () => {
+  const base = { amount: 100, currency: 'PEN' as const, categoryId: 'k1', economicDate: '2026-06-03', paymentMethodKind: null, instrumentId: null, cycleClosingDate: null, description: null, merchant: null, essentiality: null, mood: null, incomeType: null, incomeSource: null, incomeFrequency: null };
+  const splits = [{ categoryId: 'k1', amount: 70 }, { categoryId: 'k2', amount: 30 }];
+  it('posts and puts the splits as given', async () => {
+    await transactionsService.register({ ...base, nature: 'EXPENSE', splits });
+    expect(apiClient.post).toHaveBeenCalledWith('/transactions', expect.objectContaining({ splits }));
+    await transactionsService.update('t1', { ...base, splits });
+    expect(apiClient.put).toHaveBeenCalledWith('/transactions/t1', expect.objectContaining({ splits }));
+  });
+  it('sends no splits key for a single category', async () => {
+    await transactionsService.register({ ...base, nature: 'EXPENSE' });
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).not.toHaveProperty('splits');
+  });
+});

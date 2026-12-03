@@ -80,9 +80,10 @@ export function TransactionsPage() {
   const [merchant, setMerchant] = useState(linked.merchant);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const monthLabel = filters.month && filters.currency ? formatMonth(filters.month).toLowerCase() : null;
-  const { data, isLoading, error, refetch, hasMore, isLoadingMore, loadMore } = useTransactionHistory(toFilter(filters, merchant), monthLabel);
   const expense = useCategories('EXPENSE');
   const income = useCategories('INCOME');
+  const filteredCategory = filters.categoryId ? [...expense.categories, ...income.categories].find((category) => category.id === filters.categoryId)?.name ?? null : null;
+  const { data, isLoading, error, refetch, hasMore, isLoadingMore, loadMore } = useTransactionHistory(toFilter(filters, merchant), monthLabel, filteredCategory);
   const { instruments } = useInstruments();
 
   const isFiltered = JSON.stringify(filters) !== JSON.stringify(initial) || merchant !== '';

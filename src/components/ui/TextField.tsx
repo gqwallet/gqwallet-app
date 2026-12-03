@@ -20,6 +20,8 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   helper?: ReactNode;
   /** Error message; turns the field red and replaces the helper. */
   error?: string | null;
+  /** Marks the field invalid (red border, `aria-invalid`) while the message is shown elsewhere. */
+  isInvalid?: boolean;
   /** Fixed text before the value, e.g. a currency symbol. */
   prefix?: string;
   /** Trailing icon ligature. */
@@ -36,7 +38,7 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
  * <TextField label="Correo" type="email" value={email} onChange={setEmail} error={emailError} />
  * ```
  */
-export function TextField({ label, value, onChange, helper, error, prefix, trailingIcon, className, id, onBlur, ...rest }: TextFieldProps) {
+export function TextField({ label, value, onChange, helper, error, prefix, trailingIcon, isInvalid = false, className, id, onBlur, ...rest }: TextFieldProps) {
   const autoId = useId();
   const inputId = id ?? autoId;
   const hintId = `${inputId}-hint`;
@@ -49,7 +51,7 @@ export function TextField({ label, value, onChange, helper, error, prefix, trail
       <div
         className={cn(
           'flex h-11 items-center gap-2 rounded-md border bg-surface-card px-3 focus-within:outline-2 focus-within:outline-primary',
-          error ? 'border-danger' : 'border-line-outline',
+          error || isInvalid ? 'border-danger' : 'border-line-outline',
         )}
       >
         {prefix && <span className="text-[16px]/[22px] text-content-primary lg:text-body">{prefix}</span>}
@@ -57,7 +59,7 @@ export function TextField({ label, value, onChange, helper, error, prefix, trail
           id={inputId}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          aria-invalid={Boolean(error) || undefined}
+          aria-invalid={Boolean(error) || isInvalid || undefined}
           aria-describedby={hint ? hintId : undefined}
           className="h-full min-w-0 flex-1 bg-transparent text-[16px]/[22px] text-content-primary lg:text-body outline-none placeholder:text-content-muted"
           {...rest}

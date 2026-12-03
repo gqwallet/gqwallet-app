@@ -26,6 +26,8 @@ export interface CycleExpense {
   date: string;
   /** Amount. */
   amount: number;
+  /** Whether the expense is split across categories. */
+  isSplit: boolean;
 }
 
 /** Data of the card page. */
@@ -44,6 +46,11 @@ export interface CardDetailData {
   expenses: CycleExpense[];
   /** Accounts that can pay the card. */
   accounts: PayingAccount[];
+}
+
+/** Principal category plus the number of other parts, e.g. `Comida + 1`. */
+function splitTitle(name: string, parts: number): string {
+  return parts > 1 ? `${name} + ${parts - 1}` : name;
 }
 
 /**
@@ -94,6 +101,6 @@ export function useCardDetail(id: string) {
   const refetch = useCallback(() => { refreshResource(); reset(); }, [refreshResource, reset]);
   return { ...resource, refetch, paginationError: list.error,
     data: resource.data ? { ...resource.data, expenses: list.items.filter((transaction) => transaction.cycleClosingDate
-      ? transaction.cycleClosingDate === cycleEnd : transaction.economicDate >= (cycleStart ?? '')).map((transaction) => ({ id: transaction.id, category: resource.data?.names.get(transaction.categoryId) ?? 'Gasto', merchant: transaction.merchant, date: transaction.economicDate, amount: transaction.amount })) } : null,
+      ? transaction.cycleClosingDate === cycleEnd : transaction.economicDate >= (cycleStart ?? '')).map((transaction) => ({ id: transaction.id, category: splitTitle(resource.data?.names.get(transaction.categoryId) ?? 'Gasto', transaction.splits?.length ?? 0), merchant: transaction.merchant, date: transaction.economicDate, amount: transaction.amount, isSplit: (transaction.splits?.length ?? 0) > 1 })) } : null,
     hasMore: list.hasMore, isLoadingMore: list.isLoading || list.isLoadingMore, loadMore: list.loadMore };
 }

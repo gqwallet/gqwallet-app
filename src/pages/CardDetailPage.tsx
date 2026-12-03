@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { PayCardModal, PendingCyclesList, StatementHistoryModal } from '@/components/cards';
 import { PageHeader } from '@/components/layout';
-import { BreakdownRow, Button, Card, EmptyState, ListRow, Spinner, StatCard, InfiniteScrollSentinel } from '@/components/ui';
+import { Badge, BreakdownRow, Button, Card, EmptyState, ListRow, Spinner, StatCard, InfiniteScrollSentinel } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { useCardDetail } from '@/hooks/useCardDetail';
 import { useCardPayment } from '@/hooks/useCardPayment';
@@ -82,6 +82,7 @@ export function CardDetailPage() {
                 icon={categoryIcon(expense.category)}
                 title={expense.category}
                 detail={[expense.merchant, formatShortDate(expense.date)].filter(Boolean).join(' · ')}
+                badge={expense.isSplit ? <Badge label="Dividido" /> : undefined}
                 amount={formatSignedMoney(expense.amount, card.currency, false)}
                 amountTone="expense"
                 onClick={() => navigate(withId(PATHS.transaction, expense.id))}

@@ -17,3 +17,11 @@ it('keeps both currency symbols and meaningful statuses without redundant curren
   expect(screen.getByText('Anulado')).toBeVisible();
   expect(screen.getByText('No cuenta en totales')).toBeVisible();
 });
+
+it('marks a split expense with the primary Dividido badge and keeps other badges neutral', () => {
+  const base: HistoryItem = { id: '1', type: 'transaction', date: '2026-11-12', title: 'Comida + 1', detail: 'Plaza Vea', icon: 'restaurant', amount: 100, currency: 'PEN', isIncome: false, isVoided: false, badge: 'Dividido', isSplitBadge: true };
+  render(<HistoryList days={[{ date: base.date, items: [base, { ...base, id: '2', title: 'Pago', badge: 'Transferencia', isSplitBadge: false, type: 'transfer' }] }]} onSelect={vi.fn()} />);
+  expect(screen.getByText('Dividido')).toHaveClass('bg-primary-container');
+  expect(screen.getByText('Transferencia')).toHaveClass('bg-surface-high');
+  expect(screen.getByText('Comida + 1')).toBeVisible();
+});
