@@ -6,3 +6,4 @@
  */
 export * from '@/components/reports/RankingTable';
 export * from '@/components/reports/ShareList';
+export * from '@/components/reports/ReportDetailModal';

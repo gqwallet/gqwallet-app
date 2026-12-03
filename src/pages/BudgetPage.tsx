@@ -11,6 +11,7 @@ import { Button, Card, ChipGroup, DataTable, EmptyState, MonthChip, Spinner, Sta
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { useBudget } from '@/hooks/useBudget';
+import { useCopyPreview } from '@/hooks/useCopyPreview';
 import type { Currency } from '@/types/api';
 import type { BudgetLine } from '@/types/budget';
 import { cn } from '@/utils/cn';
@@ -39,9 +40,11 @@ export function BudgetPage() {
   const current = monthOf(todayIso());
   const [period, setPeriod] = useState(clampMonth(current));
   const [currency, setCurrency] = useState<Currency>(profile?.preferredCurrency ?? 'PEN');
-  const { data, isLoading, error, saveLimit, previewCopy, copyFrom, isSaving } = useBudget(period, currency);
+  const { data, isLoading, error, saveLimit, copyFrom, copyError, resetCopyError, isSaving } = useBudget(period, currency);
   const [limitCategory, setLimitCategory] = useState<string | null>(null);
   const [isCopyOpen, setIsCopyOpen] = useState(false);
+  const defaultSource = clampMonth(shiftMonth(period, -1));
+  const [copySource, setCopySource] = useState(defaultSource);
   const monthName = formatMonth(period).toLowerCase();
   const currencyLabel = CURRENCY_OPTIONS.find((option) => option.value === currency)?.label ?? currency;
   const money = (value: number) => formatMoney(value, currency);
@@ -53,11 +56,25 @@ export function BudgetPage() {
     ? { categoryId: TOTAL_ID, categoryName: `Total ${monthName}`, limit: status.totalLimit, consumption: status.totalConsumption, balance: null, usage: null, state: 'NORMAL' }
     : undefined;
 
-  const handleCopy = async (fromPeriod: string) => {
-    const counts = await previewCopy(fromPeriod);
-    const result = await copyFrom(fromPeriod);
+  const isEmptyMonth = status !== undefined && withLimit === 0;
+  const canShortcut = defaultSource !== period;
+  const preview = useCopyPreview(isCopyOpen ? copySource : isEmptyMonth && canShortcut ? defaultSource : null, period, currency);
+  const sourceName = (value: string, withYear = false) => formatMonth(value, withYear).toLowerCase();
+
+  /** Opens the copy dialog with the month before the target; the source never keeps an earlier choice. */
+  const openCopy = () => {
+    setCopySource(defaultSource);
+    resetCopyError();
+    setIsCopyOpen(true);
+  };
+  const changeSource = (value: string) => {
+    resetCopyError();
+    setCopySource(value);
+  };
+  const handleCopy = async () => {
+    const result = await copyFrom(copySource);
     if (result) {
-      notify({ title: 'Límites copiados', detail: `${result.created} límites nuevos para ${formatMonth(period, true).toLowerCase()}. Los ${counts.existing} existentes no cambiaron.` });
+      notify({ title: `Se ${result.created === 1 ? 'creó 1 límite' : `crearon ${result.created} límites`} desde ${sourceName(copySource)}`, detail: `${currencyLabel} · ${formatMonth(period, true).toLowerCase()}. Los que ya existían no cambiaron.` });
       setIsCopyOpen(false);
     }
   };
@@ -68,7 +85,7 @@ export function BudgetPage() {
         title="Presupuesto"
         subtitle={`Límites por categoría para ${formatMonth(period, true).toLowerCase()} en ${currency === 'PEN' ? 'soles' : 'dólares'}.`}
         actions={[
-          <Button key="copy" label="Copiar límites" icon="content_copy" variant="secondary" onClick={() => setIsCopyOpen(true)} />,
+          <Button key="copy" label="Copiar límites" icon="content_copy" variant="secondary" onClick={openCopy} />,
           <Button key="define" label="Definir límite" icon="add" onClick={() => setLimitCategory('')} />,
         ]}
       />
@@ -80,20 +97,32 @@ export function BudgetPage() {
       {error && <EmptyState icon="error" title="No pudimos cargar el presupuesto" />}
       {status && totalRow && <>
             <div className="mb-4 grid grid-cols-2 items-stretch gap-3 lg:mb-6 lg:grid-cols-4">
-              <StatCard size="flow" icon="data_usage" informationTopic="Límite total" label="Límite total" value={money(status.totalLimit)} detail={`${withLimit} categorías con límite`} tone="neutral" />
-              <StatCard size="flow" icon="task_alt" informationTopic="Gastado con presupuesto" label="Gastado con presupuesto" value={money(status.budgetedConsumption)} detail={`Uso ${formatPercent(usage)}`} tone={usage > 100 ? 'danger' : 'success'} />
-              <StatCard size="flow" icon="report" informationTopic="Gastado sin presupuesto" label="Gastado sin presupuesto" value={money(status.unbudgetedConsumption)} detail={<>{unbudgeted} {unbudgeted === 1 ? 'categoría' : 'categorías'}<span className="hidden lg:inline"> sin límite</span></>} tone="warning" />
-              <StatCard size="flow" icon="shopping_cart" iconTone="violet" informationTopic="Total gastado" label="Total gastado" value={money(status.totalConsumption)} detail={<>Incluye pagos fijos<span className="hidden lg:inline"> con categoría</span></>} tone="neutral" />
+              <StatCard size="flow" icon="data_usage" informationTopic="Límite total" label="Límite total" value={money(status.totalLimit)} detail={isEmptyMonth ? 'Sin límites aún' : `${withLimit} categorías con límite`} tone="neutral" />
+              <StatCard size="flow" icon="task_alt" informationTopic="Gastado con presupuesto" label="Gastado con presupuesto" value={money(status.budgetedConsumption)} detail={isEmptyMonth ? 'Sin límites aún' : `Uso ${formatPercent(usage)}`} tone={usage > 100 ? 'danger' : 'success'} />
+              <StatCard size="flow" icon="report" informationTopic="Gastado sin presupuesto" label="Gastado sin presupuesto" value={money(status.unbudgetedConsumption)} detail={isEmptyMonth && status.totalConsumption === 0 ? 'Sin límites aún' : <>{unbudgeted} {unbudgeted === 1 ? 'categoría' : 'categorías'}<span className="hidden lg:inline"> sin límite</span></>} tone="warning" />
+              <StatCard size="flow" icon="shopping_cart" iconTone="violet" informationTopic="Total gastado" label="Total gastado" value={money(status.totalConsumption)} detail={isEmptyMonth && status.totalConsumption === 0 ? 'Sin límites aún' : <>Incluye pagos fijos<span className="hidden lg:inline"> con categoría</span></>} tone="neutral" />
             </div>
-            <Card title={`Uso del presupuesto de ${monthName}`} className="mb-4 lg:mb-6">
+            {!isEmptyMonth && <Card title={`Uso del presupuesto de ${monthName}`} className="mb-4 lg:mb-6">
               <UsageSummary title="Con presupuesto" usage={status.totalUsage}
                 detail={`${money(status.budgetedConsumption)} de ${money(status.totalLimit)} · ${formatPercent(usage)}`}
                 breakdown={[
                   { label: 'Sin presupuesto', value: `${money(status.unbudgetedConsumption)} · ${unbudgeted} ${unbudgeted === 1 ? 'categoría' : 'categorías'}` },
                   { label: 'Total gastado', value: money(status.totalConsumption) },
                 ]} />
-            </Card>
-            <Card title="Por categoría" className="mb-4">
+            </Card>}
+            {isEmptyMonth && (
+              <div className="mb-4 lg:mb-6">
+                <EmptyState
+                  icon="account_balance_wallet"
+                  title={`${formatMonth(period)} aún no tiene límites`}
+                  text={canShortcut
+                    ? (preview.counts && preview.counts.source > 0 ? `Copia en un paso los ${preview.counts.source} límites de ${sourceName(defaultSource)} y ajústalos después si hace falta.` : `Define tu primer límite o copia los de ${sourceName(defaultSource)} si ya los tenías.`)
+                    : 'Define tu primer límite para empezar a controlar tus gastos.'}
+                  action={canShortcut ? <Button label={`Copiar desde ${sourceName(defaultSource)}`} icon="add" onClick={openCopy} /> : <Button label="Definir límite" icon="add" onClick={() => setLimitCategory('')} />}
+                />
+              </div>
+            )}
+            {(!isEmptyMonth || status.lines.length > 0) && <Card title="Por categoría" className="mb-4">
               <DataTable
                 showScrollHint
                 mobileScrollHintOnly
@@ -138,7 +167,7 @@ export function BudgetPage() {
                   { key: 'state', header: 'Estado', isNumeric: true, render: (line) => (!status.lines.some((item) => item.categoryId === line.categoryId) ? null : <BudgetStateBadge state={line.state} />) },
                 ]}
               />
-            </Card>
+            </Card>}
           </>}
       {data && (
         <LimitModal
@@ -160,12 +189,18 @@ export function BudgetPage() {
       )}
       <CopyLimitsModal
         isOpen={isCopyOpen}
-        defaultSource={clampMonth(shiftMonth(period, -1))}
+        source={copySource}
+        targetPeriod={period}
         targetLabel={formatMonth(period, true)}
         currencyLabel={currencyLabel}
-        monthName={(value) => formatMonth(value).toLowerCase()}
-        onPreview={previewCopy}
+        monthName={sourceName}
+        counts={preview.counts}
+        isPreviewLoading={preview.isLoading}
+        hasPreviewError={preview.error !== null}
+        onRetry={preview.retry}
+        copyError={copyError}
         isSaving={isSaving}
+        onSourceChange={changeSource}
         onCopy={handleCopy}
         onClose={() => setIsCopyOpen(false)}
       />

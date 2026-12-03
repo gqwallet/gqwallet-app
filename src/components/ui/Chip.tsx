@@ -19,6 +19,8 @@ export interface ChipProps {
   onClick?: () => void;
   /** Uses a segment inside a shared currency pill. */
   isSegment?: boolean;
+  /** Accessible name when the visible text is not enough, e.g. to describe the action of a removable chip. */
+  ariaLabel?: string;
 }
 
 /**
@@ -29,12 +31,13 @@ export interface ChipProps {
  * <Chip label="PEN · Soles" isSelected onClick={selectPen} />
  * ```
  */
-export function Chip({ label, isSelected = false, icon, onClick, isSegment = false }: ChipProps) {
+export function Chip({ label, isSelected = false, icon, onClick, isSegment = false, ariaLabel }: ChipProps) {
   const glyph = isSelected ? 'check' : icon;
   return (
     <button
       type="button"
       aria-pressed={isSelected}
+      aria-label={ariaLabel}
       onClick={onClick}
       className={cn(
         'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 text-label whitespace-nowrap transition-colors',

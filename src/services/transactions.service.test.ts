@@ -36,4 +36,17 @@ describe('transactionsService', () => {
     vi.mocked(apiClient.get).mockResolvedValueOnce([{ name: 'Tambo' }]);
     await expect(transactionsService.suggestMerchants('Ta')).resolves.toEqual(['Tambo']);
   });
+  it('calls GET /report-details/me with the category target (S5, C5)', async () => {
+    const { signal } = new AbortController();
+    await transactionsService.getReportDetail({ nature: 'EXPENSE', year: 2026, month: 11, currency: 'PEN', categoryId: 'c1' }, signal);
+    expect(apiClient.get).toHaveBeenCalledWith('/report-details/me', { params: { nature: 'EXPENSE', year: 2026, month: 11, currency: 'PEN', categoryId: 'c1' }, signal });
+  });
+  it('calls GET /report-details/me with the merchant target and a whole year (S5, C5)', async () => {
+    await transactionsService.getReportDetail({ nature: 'EXPENSE', year: 2026, currency: 'USD', merchant: 'Tambo' });
+    expect(apiClient.get).toHaveBeenCalledWith('/report-details/me', { params: { nature: 'EXPENSE', year: 2026, currency: 'USD', merchant: 'Tambo' }, signal: undefined });
+  });
+  it('lists transactions forwarding the merchant filter (S8, C4)', async () => {
+    await transactionsService.list({ merchant: 'Tambo', currency: 'PEN' });
+    expect(apiClient.get).toHaveBeenCalledWith('/transactions', { params: { merchant: 'Tambo', currency: 'PEN' }, signal: undefined });
+  });
 });

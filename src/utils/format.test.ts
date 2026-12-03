@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  formatMoney, formatMonth, formatPercent, formatShortDate, formatSignedMoney, formatWeekdayDate, initials, monthRange, nextDayOfMonth, parseIsoDate, shiftMonth,
+  elapsedDays, formatMoney, formatMonth, formatPercent, formatSignedPercent, periodRange, formatShortDate, formatSignedMoney, formatWeekdayDate, initials, monthRange, nextDayOfMonth, parseIsoDate, shiftMonth,
 } from '@/utils/format';
 
 describe('format', () => {
@@ -35,4 +35,18 @@ describe('format', () => {
     expect(nextDayOfMonth(31, '2026-02-10')).toBe('2026-02-28');
   });
   it('builds initials', () => expect(initials('Ana Torres')).toBe('AT'));
+  it('returns the range of a year or a month (S5, S6)', () => {
+    expect(periodRange('2026')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(periodRange('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+  });
+  it('counts the days of a range elapsed up to today (S6)', () => {
+    expect(elapsedDays({ from: '2026-01-01', to: '2026-12-31' }, '2026-11-15')).toBe(319);
+    expect(elapsedDays({ from: '2025-01-01', to: '2025-12-31' }, '2026-11-15')).toBe(365);
+    expect(elapsedDays({ from: '2026-12-01', to: '2026-12-31' }, '2026-11-15')).toBe(0);
+  });
+  it('formats signed percentages', () => {
+    expect(formatSignedPercent(12.4)).toBe('+12.4 %');
+    expect(formatSignedPercent(-3.5)).toBe('−3.5 %');
+    expect(formatSignedPercent(0)).toBe('0.0 %');
+  });
 });
