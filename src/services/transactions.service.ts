@@ -7,7 +7,7 @@
 import { apiClient, type QueryParams } from '@/services/api-client';
 import type { Currency, CurrencyFilter } from '@/types/api';
 import type {
-  Category, ExpenseReport, IncomeReport, RegisterTransactionInput, RegisterTransferInput, Transaction,
+  Category, ExpenseReport, IncomeReport, ReportDetail, RegisterTransactionInput, RegisterTransferInput, Transaction,
   TransactionFilter, TransactionInput, TransactionNature, TransactionPage, Transfer,
 } from '@/types/transaction';
 import type { Page } from '@/types/api';
@@ -21,6 +21,16 @@ export interface ReportPeriod {
   month?: number;
   /** Mandatory currency. */
   currency: Currency;
+}
+
+/** Target of a report detail: exactly one of `categoryId` or `merchant`. */
+export interface ReportDetailQuery extends ReportPeriod {
+  /** Income or expense report. */
+  nature: TransactionNature;
+  /** Category of the ranking row. */
+  categoryId?: string;
+  /** Exact merchant of the ranking row; expenses only. */
+  merchant?: string;
 }
 
 /** Movements, categories, transfers and reports of the signed-in user. */
@@ -185,5 +195,14 @@ export const transactionsService = {
    * @throws {@link ApiError} When the request fails.
    */
   getIncomeReport: (period: ReportPeriod, signal?: AbortSignal) =>
-    apiClient.get<IncomeReport>('/income-reports/me', { params: { ...period }, signal }),
+    apiClient.get<IncomeReport>('/income-reports/me', { params: { ...period }, signal }),  /**
+   * Fetches the detail of one category or merchant within a report period (C5).
+   *
+   * @param query - Nature, period, currency and exactly one of category or merchant.
+   * @param signal - Cancels the request.
+   * @returns Totals, share and monthly trend.
+   * @throws {@link ApiError} When the request fails.
+   */
+  getReportDetail: (query: ReportDetailQuery, signal?: AbortSignal) =>
+    apiClient.get<ReportDetail>('/report-details/me', { params: { ...query }, signal }),
 };
