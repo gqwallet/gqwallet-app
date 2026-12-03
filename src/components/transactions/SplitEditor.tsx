@@ -57,7 +57,7 @@ export interface SplitEditorProps {
 export function SplitEditor({ parts, mode, symbol, summary, onPickCategory, onChangeValue, onRemove, onAdd, onModeChange, onSingle }: SplitEditorProps) {
   const [label, ...rest] = summary.text.split(/ (.*)/s);
   return (
-    <div className="flex flex-col gap-4">
+    <div data-testid="split-editor" className="flex flex-col gap-3 lg:col-span-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-label text-content-secondary">{`Categorías · ${parts.length} de ${MAX_SPLIT_PARTS}`}</span>
         <div role="group" aria-label="Unidad del reparto" className="flex w-fit shrink-0 gap-1 rounded-full border border-line-subtle bg-surface-card p-1">
@@ -65,27 +65,34 @@ export function SplitEditor({ parts, mode, symbol, summary, onPickCategory, onCh
           <Chip label="%" ariaLabel="%" isSegment isSelected={mode === 'PERCENT'} onClick={() => onModeChange('PERCENT')} />
         </div>
       </div>
-      {parts.map((part, index) => (
-        <div key={index} className="grid grid-cols-[minmax(0,1fr)_112px_40px] items-start gap-2">
-          <PickerField label={`Categoría ${index + 1}`} valueText={part.categoryName} placeholder="Elige una categoría" error={part.categoryError} isMultiline onOpen={() => onPickCategory(index)} />
-          <TextField
-            label={mode === 'PERCENT' ? '%' : 'Monto'}
-            inputMode="decimal"
-            placeholder={mode === 'PERCENT' ? '0' : '0.00'}
-            value={part.value}
-            onChange={(value) => onChangeValue(index, value)}
-            error={part.amountError}
-            helper={part.helper}
-          />
-          <IconButton icon="close" label={`Quitar categoría ${index + 1}`} className="mt-[26px]" disabled={parts.length <= MIN_SPLIT_PARTS} onClick={() => onRemove(index)} />
-        </div>
-      ))}
-      {parts.length < MAX_SPLIT_PARTS && <Button label="Agregar categoría" icon="add" variant="ghost" className="self-start" onClick={onAdd} />}
-      <div role="status" className="flex items-center justify-between gap-2 text-body">
-        <span className="text-content-secondary">{label}</span>{' '}
-        <span className={cn('text-right text-label', summary.isValid ? 'text-secondary' : 'text-danger')}>{rest.join(' ')}</span>
+      <div data-testid="split-parts" className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
+        {parts.map((part, index) => (
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_96px_40px] items-start gap-x-2">
+            <PickerField label={`Categoría ${index + 1}`} valueText={part.categoryName} placeholder="Elige una categoría" error={part.categoryError} hasTitle onOpen={() => onPickCategory(index)} />
+            <TextField
+              label={mode === 'PERCENT' ? '%' : 'Monto'}
+              inputMode="decimal"
+              placeholder={mode === 'PERCENT' ? '0' : '0.00'}
+              value={part.value}
+              onChange={(value) => onChangeValue(index, value)}
+              isInvalid={Boolean(part.amountError)}
+              helper={part.helper}
+            />
+            <IconButton icon="close" label={`Quitar categoría ${index + 1}`} className="mt-[26px]" disabled={parts.length <= MIN_SPLIT_PARTS} onClick={() => onRemove(index)} />
+            {part.amountError && <p role="alert" className="col-span-3 text-right text-caption text-danger">{part.amountError}</p>}
+          </div>
+        ))}
       </div>
-      <Button label="Usar una sola categoría" icon="close" variant="ghost" className="self-start" onClick={onSingle} />
+      <div data-testid="split-footer" className="flex flex-col gap-1 lg:flex-row-reverse lg:items-center lg:justify-between lg:gap-4">
+        <div role="status" className="flex flex-wrap items-baseline justify-between gap-x-2 text-body lg:justify-end">
+          <span className="text-content-secondary">{label}</span>{' '}
+          <span className={cn('text-right text-label', summary.isValid ? 'text-secondary' : 'text-danger')}>{rest.join(' ')}</span>
+        </div>
+        <div className="-mx-1 flex flex-wrap items-center">
+          {parts.length < MAX_SPLIT_PARTS && <Button label="Agregar categoría" icon="add" variant="ghost" onClick={onAdd} />}
+          <Button label="Usar una sola categoría" icon="close" variant="ghost" onClick={onSingle} />
+        </div>
+      </div>
     </div>
   );
 }

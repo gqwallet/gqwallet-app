@@ -56,12 +56,17 @@ describe('parts (S2, S3)', () => {
     openSplit();
     fireEvent.change(amounts()[0], { target: { value: '70' } });
     expect(amounts()[1]).toHaveValue('30.00');
-    expect(screen.getByText('Se completa con el saldo')).toBeVisible();
+    expect(screen.queryByText('Se completa con el saldo')).not.toBeInTheDocument();
+    expect(summary()).toHaveTextContent('Asignado S/ 100.00 de S/ 100.00 · la última parte completa el saldo');
     fireEvent.change(screen.getByLabelText('Importe'), { target: { value: '200' } });
     expect(amounts()[1]).toHaveValue('130.00');
     fireEvent.change(amounts()[1], { target: { value: '100' } });
     fireEvent.change(amounts()[0], { target: { value: '60' } });
     expect(amounts()[1]).toHaveValue('100');
+    expect(summary()).toHaveTextContent('Faltan S/ 40.00');
+    fireEvent.change(amounts()[0], { target: { value: '100' } });
+    expect(summary()).toHaveTextContent('Asignado S/ 200.00 de S/ 200.00');
+    expect(summary()).not.toHaveTextContent('la última parte completa el saldo');
   });
   it('adds up to five parts and removes down to two', () => {
     render(<TransactionForm {...props()} />);
@@ -213,6 +218,7 @@ describe('editing (S9 C2)', () => {
     expect(amounts().map((field) => field.value)).toEqual(['70.00', '30.00']);
     expect(within(pickers()[1]).getByText('Limpieza')).toBeVisible();
     expect(screen.queryByText('Se completa con el saldo')).not.toBeInTheDocument();
+    expect(summary()).not.toHaveTextContent('la última parte completa el saldo');
     fireEvent.change(amounts()[0], { target: { value: '60' } });
     expect(summary()).toHaveTextContent('Faltan S/ 10.00');
     fireEvent.change(amounts()[1], { target: { value: '40' } });
@@ -244,11 +250,37 @@ describe('layout and details vs Figma', () => {
     expect(within(link).getByText('add')).toBeInTheDocument();
     expect(within(link).queryByText('call_split')).not.toBeInTheDocument();
   });
-  it('keeps the editor in one column and lets part categories wrap instead of truncating', () => {
+  it('keeps every part on one line: the picker truncates and carries the full name', () => {
+    render(<TransactionForm {...props()} />);
+    expect(screen.getByRole('button', { name: /^Categoría Elige/ }).getAttribute('title')).toBeNull();
+    openSplit();
+    const picker = pickers()[0];
+    expect(within(picker).getByText('Comida')).toHaveClass('truncate');
+    expect(picker).toHaveAttribute('title', 'Comida');
+    expect(picker).toHaveAccessibleName('Categoría 1 Comida');
+  });
+  it('spans both form columns on desktop with the parts in a two-column grid', () => {
     render(<TransactionForm {...props()} />);
     openSplit();
-    expect(screen.getByRole('group', { name: 'Unidad del reparto' }).parentElement?.parentElement).not.toHaveClass('lg:col-span-2');
-    expect(within(pickers()[0]).getByText('Comida')).not.toHaveClass('truncate');
+    const editor = screen.getByTestId('split-editor');
+    expect(editor).toHaveClass('lg:col-span-2');
+    expect(screen.getByTestId('split-parts')).toHaveClass('grid', 'lg:grid-cols-2');
+  });
+  it('shares one footer row between the actions and the summary', () => {
+    render(<TransactionForm {...props()} />);
+    openSplit();
+    const footer = screen.getByTestId('split-footer');
+    expect(within(footer).getByRole('button', { name: 'Agregar categoría' })).toBeVisible();
+    expect(within(footer).getByRole('button', { name: 'Usar una sola categoría' })).toBeVisible();
+    expect(within(footer).getByRole('status')).toBeVisible();
+  });
+  it('shows the excess message on its own short line and marks the field invalid', () => {
+    render(<TransactionForm {...props()} />);
+    openSplit();
+    fireEvent.change(amounts()[0], { target: { value: '70' } });
+    fireEvent.change(amounts()[1], { target: { value: '40' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('La suma supera el importe');
+    expect(amounts()[1]).toHaveAttribute('aria-invalid', 'true');
   });
   it('does not offer to split an expense that settles a fixed payment (S3)', () => {
     const base: Transaction = {

@@ -178,7 +178,7 @@ export function TransactionForm(props: TransactionFormProps) {
       categoryError: errors.splitCategories?.[index],
       value: split.values[index],
       amountError: errors.splitAmounts?.[index] ?? (isOver && isLast ? 'La suma supera el importe' : undefined),
-      helper: isPercent ? (!isLast || amountPart === null ? undefined : `= ${formatMoney(amountPart, currency)}`) : isLast && !row.edited ? 'Se completa con el saldo' : undefined,
+      helper: isPercent ? (!isLast || amountPart === null ? undefined : `= ${formatMoney(amountPart, currency)}`) : undefined,
     };
   }) : [];
   const summary = (() => {
@@ -186,8 +186,9 @@ export function TransactionForm(props: TransactionFormProps) {
     const gap = formatMoney(Math.abs(split.difference), currency);
     if (split.difference < 0) return { text: `Sobran ${gap} por encima del importe`, isValid: false };
     if (split.difference > 0 && total !== null) return { text: `Faltan ${gap}`, isValid: false };
-    if (isPercent) return { text: `Asignado ${Number(split.percent.toFixed(2))} % · ${formatMoney(split.allocated, currency)}`, isValid: split.isExact };
-    return { text: `Asignado ${formatMoney(split.allocated, currency)} de ${formatMoney(total ?? 0, currency)}`, isValid: split.isExact };
+    const hint = split.isExact && rows && !rows[rows.length - 1].edited ? ' · la última parte completa el saldo' : '';
+    if (isPercent) return { text: `Asignado ${Number(split.percent.toFixed(2))} % · ${formatMoney(split.allocated, currency)}${hint}`, isValid: split.isExact };
+    return { text: `Asignado ${formatMoney(split.allocated, currency)} de ${formatMoney(total ?? 0, currency)}${hint}`, isValid: split.isExact };
   })();
   const word = isExpense ? 'gasto' : 'ingreso';
 

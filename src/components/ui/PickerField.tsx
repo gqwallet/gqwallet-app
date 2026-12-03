@@ -22,8 +22,8 @@ export interface PickerFieldProps {
   helper?: ReactNode;
   /** Error message. */
   error?: string | null;
-  /** Lets a long value wrap onto a second line instead of truncating. */
-  isMultiline?: boolean;
+  /** Exposes the full value as the native tooltip, for compact fields where it truncates. */
+  hasTitle?: boolean;
   /** Layout utilities. */
   className?: string;
 }
@@ -36,7 +36,7 @@ export interface PickerFieldProps {
  * <PickerField label={label} valueText={name} placeholder={placeholder} onOpen={open} />
  * ```
  */
-export function PickerField({ label, valueText, placeholder, onOpen, helper, error, isMultiline = false, className }: PickerFieldProps) {
+export function PickerField({ label, valueText, placeholder, onOpen, helper, error, hasTitle = false, className }: PickerFieldProps) {
   const id = useId();
   const hint = error || helper;
   return (
@@ -49,13 +49,14 @@ export function PickerField({ label, valueText, placeholder, onOpen, helper, err
         aria-labelledby={`${id}-label ${id}-value`}
         aria-invalid={Boolean(error) || undefined}
         onClick={onOpen}
+        title={hasTitle && valueText ? valueText : undefined}
         className={cn(
           'flex items-center justify-between gap-2 rounded-md border bg-surface-card px-3 text-left focus-visible:outline-2 focus-visible:outline-primary',
-          isMultiline ? 'min-h-11 py-1.5' : 'h-11',
+          'h-11',
           error ? 'border-danger' : 'border-line-outline',
         )}
       >
-        <span id={`${id}-value`} className={cn(isMultiline ? 'text-body' : 'truncate text-body', valueText ? 'text-content-primary' : 'text-content-muted')}>
+        <span id={`${id}-value`} className={cn('truncate text-body', valueText ? 'text-content-primary' : 'text-content-muted')}>
           {valueText ?? placeholder}
         </span>
         <Icon name="expand_more" className="text-content-muted" />
