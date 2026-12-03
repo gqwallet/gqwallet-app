@@ -4,7 +4,7 @@
  * @author G0nz4loQu3dena
  * @packageDocumentation
  */
-import { BarChart, Button, Callout, ListRow, Modal, Spinner, StatCard } from '@/components/ui';
+import { Badge, BarChart, Button, Callout, ListRow, Modal, Spinner, StatCard } from '@/components/ui';
 import type { Currency } from '@/types/api';
 import type { ReportDetail } from '@/types/transaction';
 import { currencySymbol, formatAmount, formatMoney, formatPercent, formatSignedMoney, MONTHS_LONG } from '@/utils/format';
@@ -25,6 +25,8 @@ export interface ReportDetailRowView {
   currency: Currency;
   /** Whether it is an income. */
   isIncome: boolean;
+  /** Whether `amount` is the portion of a split expense. */
+  isSplit?: boolean;
 }
 
 /** Props of {@link ReportDetailModal}. */
@@ -125,6 +127,7 @@ export function ReportDetailModal({
               icon={row.icon}
               title={row.title}
               detail={row.detail}
+              badge={row.isSplit ? <Badge label="Dividido" /> : undefined}
               amount={formatSignedMoney(row.amount, row.currency, row.isIncome)}
               amountTone={row.isIncome ? 'income' : 'expense'}
               meta={row.currency}

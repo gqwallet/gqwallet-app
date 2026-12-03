@@ -35,6 +35,20 @@ export type IncomeSource = 'EMPLOYER' | 'CLIENT' | 'PLATFORM' | 'FAMILY' | 'FRIE
 /** Income frequency (FR-025). */
 export type IncomeFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL';
 
+/** Portion of a split expense sent to the API (C1). */
+export interface SplitInput {
+  /** Category of the part. */
+  categoryId: string;
+  /** Positive amount with at most two decimals. */
+  amount: number;
+}
+
+/** Portion of a split expense returned by the API (C2). */
+export interface TransactionSplit extends SplitInput {
+  /** Name of the category. */
+  categoryName: string;
+}
+
 /** Income or expense movement. */
 export interface Transaction {
   /** Movement identifier. */
@@ -79,6 +93,10 @@ export interface Transaction {
   registeredAt: string;
   /** Last update instant (ISO instant). */
   updatedAt: string | null;
+  /** Parts of a split expense in order, the first being the principal category; `[]` or absent when unsplit (C2). */
+  splits?: TransactionSplit[];
+  /** Portion of the filtered category; `null` or absent without a category filter (C3). */
+  categoryAmount?: number | null;
 }
 
 /** Fields submitted to register or edit a movement. */
@@ -111,6 +129,8 @@ export interface TransactionInput {
   incomeSource: IncomeSource | null;
   /** Income frequency. */
   incomeFrequency: IncomeFrequency | null;
+  /** Parts of a split expense, 2 to 5; omitted for a single category (C1). */
+  splits?: SplitInput[];
 }
 
 /** Data required to register a movement. */

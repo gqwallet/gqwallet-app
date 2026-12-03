@@ -44,4 +44,8 @@ export interface LedgerEntry {
   status: MovementStatus;
   /** Normalized display spelling for expense merchants. */
   merchant: string | null;
+  /** Number of category parts of a split expense; 0 or absent when unsplit (C2). */
+  splitCount?: number;
+  /** Portion of the filtered category; `null` or absent without a category filter (C3). */
+  categoryAmount?: number | null;
 }

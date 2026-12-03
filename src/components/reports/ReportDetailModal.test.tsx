@@ -80,3 +80,14 @@ describe('ReportDetailModal', () => {
     expect(props.onLoadMore).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ReportDetailModal split portions (S5)', () => {
+  it('shows the Dividido badge only on split rows', () => {
+    setup({ rows: [
+      { id: 't1', title: 'Comida', detail: 'Plaza Vea · BCP Débito · 03 jun. · Parte de S/ 100.00', icon: 'restaurant', amount: 70, currency: 'PEN', isIncome: false, isSplit: true },
+      { id: 't2', title: 'Comida', detail: 'Tambo · 02 jun.', icon: 'restaurant', amount: 45.9, currency: 'PEN', isIncome: false },
+    ] });
+    expect(screen.getAllByText('Dividido')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Parte de S\/ 100\.00.*Dividido.*−S\/ 70\.00/ })).toBeVisible();
+  });
+});

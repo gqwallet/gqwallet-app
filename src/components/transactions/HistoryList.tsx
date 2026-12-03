@@ -41,7 +41,7 @@ export function HistoryList({ days, onSelect }: HistoryListProps) {
               icon={item.icon}
               title={item.title}
               detail={item.detail}
-              badge={item.badge ? <Badge label={item.badge} tone={item.isVoided ? 'danger' : 'neutral'} /> : undefined}
+              badge={item.badge ? <Badge label={item.badge} tone={item.isVoided ? 'danger' : item.isSplitBadge ? 'primary' : 'neutral'} /> : undefined}
               amount={amountOf(item)}
               amountTone={item.isVoided ? 'muted' : item.type === 'transfer' ? 'neutral' : item.isIncome ? 'income' : 'expense'}
               meta={item.type === 'transfer' ? 'No cuenta en totales' : item.isVoided ? 'Anulado' : undefined}
