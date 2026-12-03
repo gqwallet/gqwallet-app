@@ -23,3 +23,9 @@ it('draws the threshold on the same scale as the bars', () => {
   const line = container.querySelector<HTMLElement>('.bg-danger');
   expect(line?.style.bottom).toBe('126px');
 });
+
+it('shows the value above each bar in compact mode', () => {
+  render(<BarChart isCompact label="Por mes" data={[{ label: 'Oct', value: 0, valueLabel: '0.00' }, { label: 'Nov', value: 378, valueLabel: '378.00' }]} />);
+  expect(screen.getByText('378.00')).not.toHaveClass('sr-only');
+  expect(screen.getByText('0.00')).not.toHaveClass('sr-only');
+});

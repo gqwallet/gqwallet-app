@@ -39,7 +39,7 @@ export interface BarChartProps {
   emptyText?: string;
   /** Unit caption above the plot, as used by monthly reports. */
   caption?: string;
-  /** Fits the available width without value labels, as in report detail dialogs; values stay available to assistive technology. */
+  /** Fits the available width without horizontal scroll, as in report detail dialogs; value labels shrink when there are many bars. */
   isCompact?: boolean;
 }
 
@@ -56,11 +56,11 @@ export function BarChart({ label, data, threshold, emptyText = '—', caption, i
   return (
     <figure aria-label={label} className={cn('overflow-x-auto', !isCompact && '-mx-4 px-4 lg:mx-0 lg:px-0')}>
       {caption && <figcaption className="mb-1.5 text-caption text-content-muted">{caption}</figcaption>}
-      <div className={cn('relative flex items-end gap-2.5', isCompact ? 'h-[132px]' : 'h-[150px] min-w-[560px]')}>
+      <div className={cn('relative flex items-end gap-2.5', isCompact ? 'h-[150px]' : 'h-[150px] min-w-[560px]')}>
         {threshold !== undefined && <div aria-hidden="true" className="absolute inset-x-0 z-10 h-px bg-danger" style={{ bottom: `${(threshold / max) * 126}px` }} />}
         {data.map((datum) => (
           <div key={datum.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className={cn('text-caption whitespace-nowrap', isCompact && 'sr-only', datum.value === null ? 'text-content-muted' : 'text-content-secondary transition-colors group-hover:text-content-primary')}>
+            <span className={cn('whitespace-nowrap tabular-nums', isCompact && data.length > 6 ? 'text-[10px]' : 'text-caption', datum.value === null ? 'text-content-muted' : 'text-content-secondary transition-colors group-hover:text-content-primary')}>
               {datum.value === null ? emptyText : datum.valueLabel}
             </span>
             <div className="flex h-[126px] w-full max-w-12 items-end overflow-hidden rounded-[10px] bg-surface-container">
