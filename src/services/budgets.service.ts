@@ -51,10 +51,12 @@ export const budgetsService = {
    *
    * @param fromPeriod - Source month.
    * @param toPeriod - Target month.
+   * @param currency - Only copies this currency; both currencies when omitted.
    * @returns Number of limits created.
    * @throws {@link ApiError} When the request fails.
    */
-  copy: (fromPeriod: string, toPeriod: string) => apiClient.post<BudgetCopy>('/budget-copies', { fromPeriod, toPeriod }),
+  copy: (fromPeriod: string, toPeriod: string, currency?: Currency) =>
+    apiClient.post<BudgetCopy>('/budget-copies', currency ? { fromPeriod, toPeriod, currency } : { fromPeriod, toPeriod }),
   /**
    * Fetches the budget table of a month and currency (FR-034).
    *

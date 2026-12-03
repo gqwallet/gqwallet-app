@@ -11,7 +11,7 @@ import { transactionsService, type ReportPeriod } from '@/services/transactions.
 import type { ApiError } from '@/types/api';
 import type { ExpenseReport, IncomeReport } from '@/types/transaction';
 import { downloadText, exportFileName } from '@/utils/download';
-import { monthRange } from '@/utils/format';
+import { periodRange } from '@/utils/format';
 
 /** Report kind. */
 export type ReportKind = 'EXPENSE' | 'INCOME';
@@ -33,8 +33,7 @@ export interface ReportsState {
 }
 
 function rangeOf(period: ReportPeriod): { from: string; to: string } {
-  if (period.month) return monthRange(`${period.year}-${String(period.month).padStart(2, '0')}`);
-  return { from: `${period.year}-01-01`, to: `${period.year}-12-31` };
+  return periodRange(period.month ? `${period.year}-${String(period.month).padStart(2, '0')}` : String(period.year));
 }
 
 /**

@@ -167,6 +167,8 @@ export interface TransactionFilter {
   status?: MovementStatus;
   /** Free text over description and merchant. */
   text?: string;
+  /** Exact merchant of an expense, trimmed and case-insensitive. */
+  merchant?: string;
   /** Zero-based page. */
   page?: number;
   /** Page size. */
@@ -243,10 +245,43 @@ export interface ReportSlice {
   amount: number;
   /** Share of the total, 0 to 100. */
   share: number;
+  /**
+   * Drill-down key: category id on category rankings, exact merchant name on merchant rankings,
+   * `null` or absent elsewhere.
+   */
+  key?: string | null;
+}
+
+/** Comparison and pace figures added to expense and income reports (S6, C3). */
+export interface ReportTrend {
+  /** Total of the previous comparable period in the same currency. */
+  previousTotal?: number;
+  /** Percent change vs. `previousTotal`, one decimal; `null` when `previousTotal` is 0. */
+  variation?: number | null;
+  /** Total per elapsed day of the period; `null` when the period has not started. */
+  dailyAverage?: number | null;
+}
+
+/** Detail of one category or merchant within a report period (S5, C5). */
+export interface ReportDetail {
+  /** Currency. */
+  currency: Currency;
+  /** Category name or merchant. */
+  label: string;
+  /** Total of the category or merchant in the period. */
+  total: number;
+  /** Number of movements. */
+  transactions: number;
+  /** Average per movement. */
+  average: number;
+  /** Percent of the report total, one decimal. */
+  share: number;
+  /** Months of the trend, zeros included. */
+  monthly: ReportSlice[];
 }
 
 /** Expense report of a period and currency (FR-040). */
-export interface ExpenseReport {
+export interface ExpenseReport extends ReportTrend {
   /** Currency. */
   currency: Currency;
   /** Total spent. */
@@ -274,7 +309,7 @@ export interface ExpenseReport {
 }
 
 /** Income report of a period and currency (FR-040). */
-export interface IncomeReport {
+export interface IncomeReport extends ReportTrend {
   /** Currency. */
   currency: Currency;
   /** Total received. */

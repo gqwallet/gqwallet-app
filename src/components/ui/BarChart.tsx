@@ -39,6 +39,8 @@ export interface BarChartProps {
   emptyText?: string;
   /** Unit caption above the plot, as used by monthly reports. */
   caption?: string;
+  /** Fits the available width without value labels, as in report detail dialogs; values stay available to assistive technology. */
+  isCompact?: boolean;
 }
 
 /**
@@ -49,16 +51,16 @@ export interface BarChartProps {
  * <BarChart label="Carga de deuda" data={months} threshold={7} emptyText="Sin ingresos" />
  * ```
  */
-export function BarChart({ label, data, threshold, emptyText = '—', caption }: BarChartProps) {
+export function BarChart({ label, data, threshold, emptyText = '—', caption, isCompact = false }: BarChartProps) {
   const max = Math.max(threshold ?? 0, ...data.map((datum) => datum.value ?? 0)) || 1;
   return (
-    <figure aria-label={label} className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
+    <figure aria-label={label} className={cn('overflow-x-auto', !isCompact && '-mx-4 px-4 lg:mx-0 lg:px-0')}>
       {caption && <figcaption className="mb-1.5 text-caption text-content-muted">{caption}</figcaption>}
-      <div className="relative flex h-[150px] min-w-[560px] items-end gap-2.5">
+      <div className={cn('relative flex items-end gap-2.5', isCompact ? 'h-[132px]' : 'h-[150px] min-w-[560px]')}>
         {threshold !== undefined && <div aria-hidden="true" className="absolute inset-x-0 z-10 h-px bg-danger" style={{ bottom: `${(threshold / max) * 126}px` }} />}
         {data.map((datum) => (
           <div key={datum.label} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-            <span className={cn('text-caption whitespace-nowrap', datum.value === null ? 'text-content-muted' : 'text-content-secondary transition-colors group-hover:text-content-primary')}>
+            <span className={cn('text-caption whitespace-nowrap', isCompact && 'sr-only', datum.value === null ? 'text-content-muted' : 'text-content-secondary transition-colors group-hover:text-content-primary')}>
               {datum.value === null ? emptyText : datum.valueLabel}
             </span>
             <div className="flex h-[126px] w-full max-w-12 items-end overflow-hidden rounded-[10px] bg-surface-container">
@@ -72,7 +74,7 @@ export function BarChart({ label, data, threshold, emptyText = '—', caption }:
           </div>
         ))}
       </div>
-      <div className="mt-1.5 flex min-w-[560px] gap-2.5">{data.map(datum => <span key={datum.label} className="flex-1 text-center text-caption text-content-muted">{datum.label}</span>)}</div>
+      <div className={cn('mt-1.5 flex gap-2.5', !isCompact && 'min-w-[560px]')}>{data.map(datum => <span key={datum.label} className="flex-1 text-center text-caption text-content-muted">{datum.label}</span>)}</div>
     </figure>
   );
 }

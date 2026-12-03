@@ -49,6 +49,8 @@ export interface DataTableProps<TRow> {
   isCompact?: boolean;
   /** Makes rows actionable; Enter and Space also trigger it. */
   onRowClick?: (row: TRow) => void;
+  /** Makes the whole row clickable for pointer users only; keyboard access is the caller's button inside the row. */
+  onRowPointer?: (row: TRow) => void;
   /** Extra classes for a row, e.g. projections. */
   rowClassName?: (row: TRow) => string | undefined;
 }
@@ -61,7 +63,7 @@ export interface DataTableProps<TRow> {
  * <DataTable caption="Presupuesto" columns={columns} rows={lines} rowKey={(line) => line.categoryId} />
  * ```
  */
-export function DataTable<TRow>({ caption, columns, rows, rowKey, footer, isWide = false, onRowClick, rowClassName, showScrollHint = false, scrollHint, mobileScrollHintOnly = false, layout = 'auto', isCompact = false }: DataTableProps<TRow>) {
+export function DataTable<TRow>({ caption, columns, rows, rowKey, footer, isWide = false, onRowClick, onRowPointer, rowClassName, showScrollHint = false, scrollHint, mobileScrollHintOnly = false, layout = 'auto', isCompact = false }: DataTableProps<TRow>) {
   const widths = layout === 'summary' ? [208, 136, 152] : layout === 'ranking' ? [208, 136, 156] : layout === 'matrix' ? columns.map((_, index) => index === 0 ? 180 : index === columns.length - 1 ? 128 : 112) : [];
   const minimumWidth = widths.reduce((sum, width) => sum + width, 0);
   return (
@@ -83,9 +85,9 @@ export function DataTable<TRow>({ caption, columns, rows, rowKey, footer, isWide
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
-              className={cn('border-b border-line-subtle', onRowClick && 'cursor-pointer hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary', rowClassName?.(row))}
+              className={cn('border-b border-line-subtle', (onRowClick || onRowPointer) && 'cursor-pointer hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary', rowClassName?.(row))}
               tabIndex={onRowClick ? 0 : undefined}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onClick={onRowClick ? () => onRowClick(row) : onRowPointer ? () => onRowPointer(row) : undefined}
               onKeyDown={onRowClick ? (event) => (event.key === 'Enter' || event.key === ' ') && onRowClick(row) : undefined}
             >
               {columns.map((column) => (

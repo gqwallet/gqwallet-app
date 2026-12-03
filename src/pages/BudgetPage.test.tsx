@@ -18,7 +18,8 @@ const { status } = vi.hoisted(() => ({ status: {
 } as BudgetStatus }));
 vi.mock('@/context/AuthContext', () => ({ useAuth: () => ({ profile: { preferredCurrency: 'PEN' } }) }));
 vi.mock('@/context/ToastContext', () => ({ useToast: () => ({ notify: vi.fn() }) }));
-vi.mock('@/hooks/useBudget', () => ({ useBudget: () => ({ data: { status, limits: {}, categories: [] }, isLoading: false, error: null, saveLimit: vi.fn(), previewCopy: vi.fn(), copyFrom: vi.fn(), isSaving: false }) }));
+vi.mock('@/hooks/useCopyPreview', () => ({ useCopyPreview: () => ({ counts: null, isLoading: false, error: null, retry: vi.fn() }) }));
+vi.mock('@/hooks/useBudget', () => ({ useBudget: () => ({ data: { status, limits: {}, categories: [] }, isLoading: false, error: null, saveLimit: vi.fn(), copyFrom: vi.fn(), copyError: null, resetCopyError: vi.fn(), isSaving: false }) }));
 
 it('displays split KPIs and subtotals from the API rather than summing visible categories', () => {
   render(<BudgetPage />);

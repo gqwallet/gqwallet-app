@@ -90,7 +90,7 @@ test('scroll loads page two without duplicates, account transfers and merchant v
     expect((await page.request.post(`${API}/transactions`, { data: { nature: 'EXPENSE', amount: 10, currency: 'PEN', categoryId: categories[0].id, economicDate: today, merchant } })).status()).toBe(201);
   }
   const report = await (await page.request.get(`${API}/expense-reports/me?year=${today.slice(0,4)}&currency=PEN`)).json() as ExpenseReport;
-  expect(report.topMerchants.filter((merchant) => merchant.label.toLowerCase() === 'tambo')).toEqual([{ label: 'TAMBO', amount: 30, share: expect.any(Number) }]);
+  expect(report.topMerchants.filter((merchant) => merchant.label.toLowerCase() === 'tambo')).toEqual([{ label: 'TAMBO', amount: 30, share: expect.any(Number), key: expect.any(String) }]);
   expect(await (await page.request.get(`${API}/merchant-suggestions?prefix=tá`)).json()).toHaveLength(1);
   expect((await page.request.post(`${API}/transfers`, { data: { kind: 'ACCOUNT_TO_ACCOUNT', sourceAccountId: accounts[0].id, targetId: accounts[1].id, amount: 5, currency: 'PEN', economicDate: today, description: 'Transferencia de esta cuenta' } })).status()).toBe(201);
   await page.goto(`/cuentas/${accounts[1].id}`);

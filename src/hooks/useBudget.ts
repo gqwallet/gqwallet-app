@@ -23,16 +23,6 @@ export interface BudgetData {
   categories: Category[];
 }
 
-/** Preview of a copy between months. */
-export interface CopyPreview {
-  /** Limits in the source month. */
-  source: number;
-  /** Limits already defined in the target month. */
-  existing: number;
-  /** Limits that will be created. */
-  toCreate: number;
-}
-
 /** Result of {@link useBudget}. */
 export interface BudgetState {
   /** Loaded data. */
@@ -43,10 +33,12 @@ export interface BudgetState {
   error: ApiError | null;
   /** Creates or updates the limit of a category; resolves whether it succeeded. */
   saveLimit: (categoryId: string, limit: number) => Promise<boolean>;
-  /** Counts what a copy would create. */
-  previewCopy: (fromPeriod: string) => Promise<CopyPreview>;
-  /** Copies limits from another month; resolves the result or `null`. */
+  /** Copies the limits of the visible currency from another month; resolves the result or `null`. */
   copyFrom: (fromPeriod: string) => Promise<BudgetCopy | null>;
+  /** Message of the last copy failure, or `null`. */
+  copyError: string | null;
+  /** Clears the copy failure. */
+  resetCopyError: () => void;
   /** Whether a write is in flight. */
   isSaving: boolean;
   /** Error of the last write. */
@@ -89,21 +81,19 @@ export function useBudget(period: string, currency: Currency): BudgetState {
     },
     [submit, data, period, currency, refetch],
   );
-  const previewCopy = useCallback(
-    async (fromPeriod: string) => {
-      const [source, target] = await Promise.all([budgetsService.list(fromPeriod, currency), budgetsService.list(period, currency)]);
-      const existing = new Set(target.map((budget) => budget.categoryId));
-      return { source: source.length, existing: target.length, toCreate: source.filter((budget) => !existing.has(budget.categoryId)).length };
-    },
-    [period, currency],
-  );
+  const copy = useMutation((fromPeriod: string) => budgetsService.copy(fromPeriod, period, currency));
+  const { submit: submitCopy, reset: resetCopyError } = copy;
   const copyFrom = useCallback(
     async (fromPeriod: string) => {
-      const result = (await submit(() => budgetsService.copy(fromPeriod, period))) as BudgetCopy | null;
+      const result = await submitCopy(fromPeriod);
       if (result) refetch();
       return result;
     },
-    [submit, period, refetch],
+    [submitCopy, refetch],
   );
-  return { data, isLoading, error, saveLimit, previewCopy, copyFrom, isSaving: write.isSubmitting, saveError: write.error ? 'Ingresa un número mayor o igual a 0.' : null };
+  return {
+    data, isLoading, error, saveLimit, copyFrom, resetCopyError, isSaving: write.isSubmitting || copy.isSubmitting,
+    copyError: copy.error ? 'No pudimos copiar los límites. Inténtalo de nuevo.' : null,
+    saveError: write.error ? 'Ingresa un número mayor o igual a 0.' : null,
+  };
 }
