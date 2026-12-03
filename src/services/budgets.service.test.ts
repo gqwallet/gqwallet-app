@@ -19,9 +19,13 @@ describe('budgetsService', () => {
     await budgetsService.getStatus('2026-06', 'PEN');
     expect(apiClient.get).toHaveBeenCalledWith('/budget-statuses/me', { params: { period: '2026-06', currency: 'PEN' }, signal: undefined });
   });
-  it('calls POST for copy', async () => {
+  it('calls POST for copy without currency, as before (S3, C1)', async () => {
     await budgetsService.copy('2026-05', '2026-06');
     expect(apiClient.post).toHaveBeenCalledWith('/budget-copies', { fromPeriod: '2026-05', toPeriod: '2026-06' });
+  });
+  it('sends the visible currency when copying (S3, C1)', async () => {
+    await budgetsService.copy('2026-11', '2026-12', 'USD');
+    expect(apiClient.post).toHaveBeenCalledWith('/budget-copies', { fromPeriod: '2026-11', toPeriod: '2026-12', currency: 'USD' });
   });
   it('calls PUT for update', async () => {
     await budgetsService.update('b1', 0);
