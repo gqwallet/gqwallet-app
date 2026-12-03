@@ -12,7 +12,7 @@ import { transactionsService } from '@/services/transactions.service';
 import type { Currency } from '@/types/api';
 import type { ReportDetail, TransactionNature } from '@/types/transaction';
 import { categoryIcon } from '@/utils/categoryIcons';
-import { formatShortDate, periodRange } from '@/utils/format';
+import { formatMoney, formatShortDate, periodRange } from '@/utils/format';
 
 /** Ranking row whose movements are listed. */
 export interface ReportDetailTarget {
@@ -52,6 +52,8 @@ export interface ReportDetailRow {
   currency: Currency;
   /** Whether it is an income. */
   isIncome: boolean;
+  /** Whether `amount` is the portion of a split expense. */
+  isSplit: boolean;
 }
 
 /** Result of {@link useReportDetail}. */
@@ -112,11 +114,13 @@ export function useReportDetail(target: ReportDetailTarget | null, scope: Report
     identity,
   );
   const rows = list.items.map((item): ReportDetailRow => {
-    const category = names.data?.categories[item.categoryId] ?? target?.label ?? 'Movimiento';
+    // Filtering by category, the portion of that category is the amount (C3); a movement matched through a non-principal part is still titled by the filtered category.
+    const category = (target?.kind === 'category' ? names.data?.categories[target.key] ?? target.label : names.data?.categories[item.categoryId] ?? target?.label) ?? 'Movimiento';
+    const portion = target?.kind === 'category' && item.categoryAmount != null && item.categoryAmount !== item.amount ? item.categoryAmount : null;
     const instrument = item.instrumentId ? names.data?.instruments[item.instrumentId] : undefined;
     return {
-      id: item.id, title: category, icon: categoryIcon(category), amount: item.amount, currency: item.currency, isIncome: item.nature === 'INCOME',
-      detail: [item.merchant ?? item.description, instrument, formatShortDate(item.economicDate)].filter(Boolean).join(' · '),
+      id: item.id, title: category, icon: categoryIcon(category), amount: portion ?? item.amount, currency: item.currency, isIncome: item.nature === 'INCOME', isSplit: portion !== null,
+      detail: [item.merchant ?? item.description, instrument, formatShortDate(item.economicDate), portion !== null ? `Parte de ${formatMoney(item.amount, item.currency)}` : null].filter(Boolean).join(' · '),
     };
   });
   return {

@@ -30,6 +30,8 @@ export interface HistoryItem {
   isVoided: boolean;
   /** Badge text such as `Pago fijo` or `Transferencia`. */
   badge: string | null;
+  /** Whether the badge marks a split expense (primary tone). */
+  isSplitBadge?: boolean;
 }
 
 /** Total card of the history header. */

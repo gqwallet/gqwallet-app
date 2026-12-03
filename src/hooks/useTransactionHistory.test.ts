@@ -42,3 +42,32 @@ describe('unified history', () => {
     expect(result.current.data?.days[0].items).toHaveLength(1);
   });
 });
+
+describe('split expenses in the ledger (S5, C2, C3)', () => {
+  it('shows the principal category plus the other parts with a Dividido badge', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, title: 'Comida', amount: 100, splitCount: 2 }, { ...entry, id: 't2', splitCount: 0 }], page: 0, size: 20, totalElements: 2, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({}, null));
+    await waitFor(() => expect(result.current.data?.days).toHaveLength(1));
+    const [split, single] = result.current.data!.days[0].items;
+    expect(split).toMatchObject({ title: 'Comida + 1', amount: 100, badge: 'Dividido', isSplitBadge: true });
+    expect(single).toMatchObject({ title: 'Movilidad', badge: null });
+  });
+  it('counts the parts after the principal one', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, title: 'Comida', splitCount: 4 }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({}, null));
+    await waitFor(() => expect(result.current.data?.days[0].items[0].title).toBe('Comida + 3'));
+  });
+  it('shows the portion of the filtered category and the whole amount in the detail', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, title: 'Comida', amount: 100, splitCount: 2, categoryAmount: 70 }, { ...entry, id: 't2', amount: 45.9, categoryAmount: 45.9 }], page: 0, size: 20, totalElements: 2, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({ categoryId: 'k1' }, null));
+    await waitFor(() => expect(result.current.data?.days).toHaveLength(1));
+    const [split, whole] = result.current.data!.days[0].items;
+    expect(split).toMatchObject({ title: 'Comida', amount: 70, detail: 'Tambo · BCP · Parte de S/ 100.00', badge: 'Dividido' });
+    expect(whole).toMatchObject({ amount: 45.9, detail: 'Tambo · BCP', badge: null });
+  });
+  it('keeps the Anulado badge on a voided split expense', async () => {
+    vi.mocked(transactionsService.listLedger).mockResolvedValueOnce({ content: [{ ...entry, status: 'VOIDED', splitCount: 2 }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+    const { result } = renderHook(() => useTransactionHistory({}, null));
+    await waitFor(() => expect(result.current.data?.days[0].items[0]).toMatchObject({ badge: 'Anulado', isSplitBadge: false }));
+  });
+});

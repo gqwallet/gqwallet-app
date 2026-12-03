@@ -32,7 +32,7 @@ export function NewTransactionPage() {
   const { profile } = useAuth();
   const { notify } = useToast();
   const [nature, setNature] = useState<TransactionNature>(params.get('tipo') === 'ingreso' ? 'INCOME' : 'EXPENSE');
-  const [pending, setPending] = useState<RegisterTransactionFormInput | null>(null);
+  const [pending, setPending] = useState<{ input: RegisterTransactionFormInput; zeroCategoryId: string } | null>(null);
   const { lookups, isLoading, loadError, register, isSaving, saveError, findZeroLimit, suggestMerchants } = useTransactionForm();
   const isExpense = nature === 'EXPENSE';
   const categories = lookups ? (isExpense ? lookups.expenseCategories : lookups.incomeCategories) : [];
@@ -41,7 +41,8 @@ export function NewTransactionPage() {
     const saved = await register(input);
     setPending(null);
     if (!saved) return;
-    const category = categories.find((item) => item.id === input.categoryId)?.name ?? '';
+    const principal = categories.find((item) => item.id === input.categoryId)?.name ?? '';
+    const category = input.splits ? `${principal} + ${input.splits.length - 1}` : principal;
     const instrument = lookups?.accounts.find((account) => account.id === input.instrumentId)?.alias ?? lookups?.cards.find((card) => card.id === input.instrumentId)?.name;
     notify({
       title: isExpense ? 'Gasto registrado' : 'Ingreso registrado',
@@ -51,14 +52,18 @@ export function NewTransactionPage() {
   };
 
   const handleSubmit = async (input: RegisterTransactionFormInput) => {
-    if (isExpense && (await findZeroLimit(input.categoryId, input.currency, input.economicDate))) {
-      setPending(input);
-      return;
+    if (isExpense) {
+      for (const categoryId of input.splits?.map((part) => part.categoryId) ?? [input.categoryId]) {
+        if (await findZeroLimit(categoryId, input.currency, input.economicDate)) {
+          setPending({ input, zeroCategoryId: categoryId });
+          return;
+        }
+      }
     }
     await save(input);
   };
 
-  const pendingCategory = pending ? categories.find((item) => item.id === pending.categoryId)?.name : '';
+  const pendingCategory = pending ? categories.find((item) => item.id === pending.zeroCategoryId)?.name : '';
   return (
     <>
       <PageHeader
@@ -103,14 +108,14 @@ export function NewTransactionPage() {
         title="¿Registrar igual este gasto?"
         description={
           pending
-            ? `Decidiste no gastar en ${pendingCategory} en ${formatMonth(pending.economicDate.slice(0, 7)).toLowerCase()} (límite ${formatMoney(0, pending.currency)}). Si lo registras, la categoría pasará a «Excedido».`
+            ? `Decidiste no gastar en ${pendingCategory} en ${formatMonth(pending.input.economicDate.slice(0, 7)).toLowerCase()} (límite ${formatMoney(0, pending.input.currency)}). Si lo registras, la categoría pasará a «Excedido».`
             : undefined
         }
         onClose={() => setPending(null)}
         footer={
           <>
             <Button label="Cancelar" variant="secondary" onClick={() => setPending(null)} />
-            <Button label="Registrar igual" isLoading={isSaving} onClick={() => pending && void save(pending)} />
+            <Button label="Registrar igual" isLoading={isSaving} onClick={() => pending && void save(pending.input)} />
           </>
         }
       />

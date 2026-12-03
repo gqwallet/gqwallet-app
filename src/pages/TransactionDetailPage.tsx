@@ -50,7 +50,9 @@ export function TransactionDetailPage() {
   const isExpense = transaction.nature === 'EXPENSE';
   const word = isExpense ? 'gasto' : 'ingreso';
   const categories = isExpense ? lookups.expenseCategories : lookups.incomeCategories;
-  const category = categories.find((item) => item.id === transaction.categoryId)?.name ?? 'Movimiento';
+  const principal = categories.find((item) => item.id === transaction.categoryId)?.name ?? 'Movimiento';
+  const splitCount = transaction.splits?.length ?? 0;
+  const category = splitCount > 1 ? `${principal} + ${splitCount - 1}` : principal;
   const isVoided = transaction.status === 'VOIDED';
 
   const handleSave = async ({ nature: _nature, ...input }: RegisterTransactionFormInput) => {

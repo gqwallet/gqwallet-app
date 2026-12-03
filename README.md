@@ -44,6 +44,16 @@ Requires `qs-gqwallet-api` with `POST /budget-copies` `currency` (C1), `ReportSl
 
 Design: Figma section "17 · Propuesta v1.15" (frames 13.7 to 13.10 and 16.2 to 16.4, mobile and desktop).
 
+## Split expense across categories (v1.16)
+
+Requires `qs-gqwallet-api` with the split contract: `splits: [{categoryId, amount}]` on `POST`/`PUT /transactions` (C1), `splits` on `TransactionResource` and `splitCount` on `GET /ledger-entries` (C2), and `categoryAmount` when `categoryId` filters `/transactions` and `/ledger-entries` (C3). Everything is additive: without those fields every screen behaves as before.
+
+- **Form** (`/movimientos/nuevo`, `/movimientos/:id`): expenses offer "Dividir en varias categorías" under Categoría. The split editor (`SplitEditor`, arithmetic in `utils/splits.ts`) takes 2 to 5 parts with a category and an amount each, an `S/ | %` switch (percentages convert to soles with the cent remainder on the last part), a last part that completes the remainder until edited, and a live balance. Saving is blocked until the parts add up to the amount and categories are distinct. "Usar una sola categoría" keeps the first category and sends no `splits`; switching to Ingreso clears the split.
+- **Lists**: Movimientos and the current-cycle expenses of a card show `<principal> + N` and a "Dividido" badge. With a category filter (also from the report drill-down) rows show that category's portion (`categoryAmount`) and "Parte de S/ <total>".
+- **Toasts and titles** name the principal category plus ` + N`.
+
+Design: Figma section "18 · Propuesta v1.16 · Gasto dividido en categorías" (frames 07.8 to 07.11, 08.3, 06.4 and 16.5, mobile and desktop). E2E: `e2e/split-expense.spec.ts` needs the API branch with the split contract.
+
 ## Getting started
 
 ```bash

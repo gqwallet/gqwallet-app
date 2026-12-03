@@ -6,21 +6,23 @@
  * @packageDocumentation
  */
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { Callout, Card, ChipGroup, PickerField, SelectField, TextField, TimeField } from '@/components/ui';
+import { Button, Callout, Card, ChipGroup, PickerField, SelectField, TextField, TimeField } from '@/components/ui';
 import { InformationButton } from '@/components/ui/InformationButton';
 import { CategoryPickerModal } from '@/components/transactions/CategoryPickerModal';
+import { SplitEditor, type SplitEditorPart } from '@/components/transactions/SplitEditor';
 import type { Account } from '@/types/account';
 import type { Currency } from '@/types/api';
 import type { Card as CreditCard } from '@/types/card';
 import type {
   Category, Essentiality, IncomeFrequency, IncomeSource, IncomeType, Mood, PaymentMethodKind, RegisterTransactionFormInput, Transaction, TransactionNature,
 } from '@/types/transaction';
-import { formatAmount } from '@/utils/format';
+import { currencySymbol, formatAmount, formatMoney } from '@/utils/format';
 import { CURRENCY_OPTIONS, ESSENTIALITY_LABEL, INCOME_FREQUENCY_LABEL, INCOME_SOURCE_LABEL, INCOME_TYPE_LABEL, MOOD_LABEL, toOptions } from '@/utils/options';
 import { hasTwoDecimalsAtMost, parseAmount } from '@/utils/parse';
 import { limaPurchaseTime } from '@/utils/limaTime';
 import { isBillingClosingDate } from '@/utils/billingClosingDate';
 import { MIN_DATE } from '@/utils/dateLimits';
+import { computeSplit, convertSplit, MAX_SPLIT_PARTS, MIN_SPLIT_PARTS, type SplitMode, type SplitRow } from '@/utils/splits';
 
 const DESCRIPTION_MAX = 120;
 const NONE = 'NONE';
@@ -57,6 +59,12 @@ interface Errors {
   amount?: string;
   categoryId?: string;
   description?: string;
+  /** Category error of each split part. */
+  splitCategories?: (string | undefined)[];
+  /** Amount error of each split part. */
+  splitAmounts?: (string | undefined)[];
+  /** The parts do not add up to the amount. */
+  splitSum?: boolean;
 }
 
 /**
@@ -83,7 +91,12 @@ export function TransactionForm(props: TransactionFormProps) {
   const [incomeSource, setIncomeSource] = useState<IncomeSource | null>(initial?.incomeSource ?? null);
   const [incomeFrequency, setIncomeFrequency] = useState<IncomeFrequency | null>(initial?.incomeFrequency ?? null);
   const [errors, setErrors] = useState<Errors>({});
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [pickerTarget, setPickerTarget] = useState<'single' | number | null>(null);
+  const [splitMode, setSplitMode] = useState<SplitMode>('AMOUNT');
+  const [splitRows, setSplitRows] = useState<SplitRow[] | null>(() => {
+    const parts = initial?.nature === 'EXPENSE' ? initial.splits ?? [] : [];
+    return parts.length >= MIN_SPLIT_PARTS ? parts.map((part, index) => ({ categoryId: part.categoryId, value: part.amount.toFixed(2), edited: index < parts.length - 1 })) : null;
+  });
   const [suggestion, setSuggestion] = useState<string | null>(null);
 
   const instrumentOptions = useMemo(() => {
@@ -124,6 +137,58 @@ export function TransactionForm(props: TransactionFormProps) {
   }, [merchant, isExpense, onSuggestMerchants]);
 
   const categoryName = categories.find((category) => category.id === categoryId)?.name ?? null;
+  const nameOf = (id: string) => categories.find((category) => category.id === id)?.name ?? null;
+  const parsedAmount = parseAmount(amount);
+  const total = parsedAmount !== null && parsedAmount > 0 && hasTwoDecimalsAtMost(parsedAmount) ? parsedAmount : null;
+  const rows = isExpense ? splitRows : null;
+  const split = rows ? computeSplit(rows, splitMode, total) : null;
+  const isPercent = splitMode === 'PERCENT';
+
+  const startSplit = () => setSplitRows([{ categoryId, value: '', edited: false }, { categoryId: '', value: '', edited: false }]);
+  const useSingle = () => {
+    if (rows) setCategoryId(rows[0].categoryId);
+    setSplitRows(null);
+    setSplitMode('AMOUNT');
+  };
+  const changeValue = (index: number, value: string) =>
+    setSplitRows((current) => current && current.map((row, at) => (at === index ? { ...row, value, edited: at === current.length - 1 ? value !== '' : row.edited } : row)));
+  const addPart = () =>
+    setSplitRows((current) => {
+      if (!current || !split || current.length >= MAX_SPLIT_PARTS) return current;
+      const frozen = current.map((row, at) => (at === current.length - 1 ? { ...row, value: split.values[at], edited: true } : row));
+      return [...frozen, { categoryId: '', value: '', edited: false }];
+    });
+  const removePart = (index: number) =>
+    setSplitRows((current) => (current && current.length > MIN_SPLIT_PARTS ? current.filter((_, at) => at !== index) : current));
+  const changeMode = (next: SplitMode) => {
+    if (next === splitMode || !split || !rows) return;
+    setSplitRows(convertSplit(rows.map((row, at) => ({ ...row, value: split.values[at] })), splitMode, next, total));
+    setSplitMode(next);
+  };
+  const pickCategory = (id: string) => {
+    if (pickerTarget === 'single' || pickerTarget === null) setCategoryId(id);
+    else setSplitRows((current) => current && current.map((row, at) => (at === pickerTarget ? { ...row, categoryId: id } : row)));
+  };
+  const isOver = split !== null && split.difference < 0;
+  const parts: SplitEditorPart[] = rows && split ? rows.map((row, index) => {
+    const isLast = index === rows.length - 1;
+    const amountPart = split.amounts[index];
+    return {
+      categoryName: nameOf(row.categoryId),
+      categoryError: errors.splitCategories?.[index],
+      value: split.values[index],
+      amountError: errors.splitAmounts?.[index] ?? (isOver && isLast ? 'La suma supera el importe' : undefined),
+      helper: isPercent ? (amountPart === null ? undefined : `= ${formatMoney(amountPart, currency)}`) : isLast && !row.edited ? 'Se completa con el saldo' : undefined,
+    };
+  }) : [];
+  const summary = (() => {
+    if (!split) return { text: '', isValid: true };
+    const gap = formatMoney(Math.abs(split.difference), currency);
+    if (split.difference < 0) return { text: `Sobran ${gap} por encima del importe`, isValid: false };
+    if (split.difference > 0 && total !== null) return { text: `Faltan ${gap}`, isValid: false };
+    if (isPercent) return { text: `Asignado ${Number(split.percent.toFixed(2))} % · ${formatMoney(split.allocated, currency)}`, isValid: split.isExact };
+    return { text: `Asignado ${formatMoney(split.allocated, currency)} de ${formatMoney(total ?? 0, currency)}`, isValid: split.isExact };
+  })();
   const word = isExpense ? 'gasto' : 'ingreso';
 
   const handleSubmit = (event: FormEvent) => {
@@ -131,16 +196,30 @@ export function TransactionForm(props: TransactionFormProps) {
     const value = parseAmount(amount);
     const next: Errors = {};
     if (value === null || value <= 0 || !hasTwoDecimalsAtMost(value)) next.amount = 'Ingresa un importe mayor a cero.';
-    if (!categories.some((category) => category.id === categoryId && category.status === 'ACTIVE')) next.categoryId = `Elige una categoría de ${word} activa.`;
+    const isActive = (id: string) => categories.some((category) => category.id === id && category.status === 'ACTIVE');
+    if (!rows && !isActive(categoryId)) next.categoryId = `Elige una categoría de ${word} activa.`;
+    if (rows && split) {
+      const seen = new Set<string>();
+      next.splitCategories = rows.map((row) => {
+        const problem = !isActive(row.categoryId) ? `Elige una categoría de ${word} activa.` : seen.has(row.categoryId) ? 'Esta categoría ya está en el reparto.' : undefined;
+        seen.add(row.categoryId);
+        return problem;
+      });
+      next.splitAmounts = split.amounts.map((part) => (part === null ? 'Ingresa un monto mayor a cero.' : undefined));
+      if (next.splitCategories.every((item) => !item)) delete next.splitCategories;
+      if (next.splitAmounts.every((item) => !item)) delete next.splitAmounts;
+      if (!next.splitCategories && !next.splitAmounts && !split.isExact && !next.amount) next.splitSum = true;
+    }
     if (description.length > DESCRIPTION_MAX) next.description = `La descripción supera los ${DESCRIPTION_MAX} caracteres (${description.length}/${DESCRIPTION_MAX}).`;
     setErrors(next);
-    if (Object.keys(next).length > 0 || value === null) return;
+    if (Object.keys(next).length > 0 || value === null || (rows && !split?.isExact)) return;
+    const splits = rows && split ? rows.map((row, index) => ({ categoryId: row.categoryId, amount: split.amounts[index] as number })) : null;
     const [kind, instrumentId] = instrument && instrument !== NONE ? instrument.split(':') : [null, null];
     onSubmit({
       nature,
       amount: value,
       currency,
-      categoryId,
+      categoryId: splits ? splits[0].categoryId : categoryId,
       economicDate: date,
       paymentMethodKind: kind as PaymentMethodKind | null,
       instrumentId,
@@ -153,6 +232,7 @@ export function TransactionForm(props: TransactionFormProps) {
       incomeType: isExpense ? null : incomeType,
       incomeSource: isExpense ? null : incomeSource,
       incomeFrequency: isExpense ? null : incomeFrequency,
+      ...(splits ? { splits } : {}),
     });
   };
 
@@ -171,13 +251,32 @@ export function TransactionForm(props: TransactionFormProps) {
             onChange={(next) => setCurrency(next as Currency)}
             helper={!initial && isExpense ? 'Por defecto, tu moneda principal.' : undefined}
           />
-          <PickerField
-            label="Categoría"
-            valueText={categoryName}
-            placeholder="Elige una categoría"
-            onOpen={() => setIsPickerOpen(true)}
-            error={errors.categoryId}
-          />
+          {rows ? (
+            <SplitEditor
+              parts={parts}
+              mode={splitMode}
+              symbol={currencySymbol(currency)}
+              summary={summary}
+              onPickCategory={setPickerTarget}
+              onChangeValue={changeValue}
+              onRemove={removePart}
+              onAdd={addPart}
+              onModeChange={changeMode}
+              onSingle={useSingle}
+            />
+          ) : (
+            <div className="flex flex-col items-start gap-1">
+              <PickerField
+                label="Categoría"
+                valueText={categoryName}
+                placeholder="Elige una categoría"
+                onOpen={() => setPickerTarget('single')}
+                error={errors.categoryId}
+                className="self-stretch"
+              />
+              {isExpense && <Button label="Dividir en varias categorías" icon="call_split" variant="ghost" onClick={startSplit} />}
+            </div>
+          )}
           <TextField label="Fecha económica" type="date" min={MIN_DATE} value={date} onChange={setDate} helper={!initial && isExpense ? 'Por defecto, hoy (hora de Lima).' : undefined} />
           {hasInstruments ? (
             <SelectField
@@ -259,13 +358,13 @@ export function TransactionForm(props: TransactionFormProps) {
         )}
       </Card>
       <CategoryPickerModal
-        isOpen={isPickerOpen}
+        isOpen={pickerTarget !== null}
         nature={nature}
         categories={categories}
-        value={categoryId}
-        onSelect={setCategoryId}
+        value={typeof pickerTarget === 'number' ? rows?.[pickerTarget]?.categoryId ?? '' : categoryId}
+        onSelect={pickCategory}
         onManage={onManageCategories}
-        onClose={() => setIsPickerOpen(false)}
+        onClose={() => setPickerTarget(null)}
       />
     </form>
   );

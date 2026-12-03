@@ -71,3 +71,20 @@ describe('useReportDetail', () => {
     expect(result.current.hasError).toBe(false);
   });
 });
+
+describe('useReportDetail split expenses (S5, C3)', () => {
+  it('shows the category portion as the amount with the whole total in the detail', async () => {
+    transactions.list.mockResolvedValue({ content: [{ ...tx('t1'), amount: 100, categoryAmount: 70 }, { ...tx('t2'), amount: 45.9, categoryAmount: 45.9 }, tx('t3')], page: 0, size: 10, totalElements: 3, totalPages: 1 });
+    const { result } = renderHook(() => useReportDetail({ kind: 'category', key: 'cat-1', label: 'Alquiler' }, scope));
+    await waitFor(() => expect(result.current.rows).toHaveLength(3));
+    expect(result.current.rows[0]).toMatchObject({ id: 't1', title: 'Alquiler', amount: 70, isSplit: true, detail: 'Inmobiliaria Lima · BCP Débito · 01 may. · Parte de S/ 100.00' });
+    expect(result.current.rows[1]).toMatchObject({ amount: 45.9, isSplit: false, detail: 'Inmobiliaria Lima · BCP Débito · 01 may.' });
+    expect(result.current.rows[2]).toMatchObject({ amount: 1900, isSplit: false });
+  });
+  it('keeps whole amounts in a merchant detail', async () => {
+    transactions.list.mockResolvedValue({ content: [{ ...tx('t1'), amount: 100, splits: [{ categoryId: 'cat-1', categoryName: 'Alquiler', amount: 70 }, { categoryId: 'cat-2', categoryName: 'Otro', amount: 30 }] }], page: 0, size: 10, totalElements: 1, totalPages: 1 });
+    const { result } = renderHook(() => useReportDetail({ kind: 'merchant', key: 'Saga', label: 'Saga' }, scope));
+    await waitFor(() => expect(result.current.rows).toHaveLength(1));
+    expect(result.current.rows[0]).toMatchObject({ amount: 100, isSplit: false });
+  });
+});

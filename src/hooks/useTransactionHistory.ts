@@ -12,6 +12,7 @@ import type { HistoryDay, HistoryTotal } from '@/types/history';
 import type { Currency } from '@/types/api';
 import type { TransactionFilter, TransactionNature } from '@/types/transaction';
 import { categoryIcon } from '@/utils/categoryIcons';
+import { formatMoney } from '@/utils/format';
 
 /**
  * Loads history pages without merging or reordering source tables in the browser.
@@ -39,10 +40,16 @@ export function useTransactionHistory(filter: TransactionFilter, monthLabel: str
   }, [key, monthLabel]);
   const days: HistoryDay[] = [];
   list.items.forEach((entry) => {
-    const item = { id: entry.id, type: entry.entryType === 'MOVEMENT' ? 'transaction' as const : 'transfer' as const,
-      date: entry.economicDate, title: entry.title, detail: (entry.entryType === 'TRANSFER' ? [entry.paymentMethod.label, entry.description] : [entry.merchant ?? entry.description, entry.paymentMethod.label]).filter(Boolean).join(' · '),
-      icon: entry.entryType === 'MOVEMENT' ? categoryIcon(entry.title) : 'swap_horiz', amount: entry.amount, currency: entry.currency,
-      isIncome: entry.nature === 'INCOME', isVoided: entry.status === 'VOIDED', badge: entry.status === 'VOIDED' ? 'Anulado' : entry.entryType === 'TRANSFER' ? 'Transferencia' : null };
+    const isMovement = entry.entryType === 'MOVEMENT';
+    // Under a category filter a split expense shows that category's portion and keeps the whole amount in the detail (C3).
+    const portion = isMovement && entry.categoryAmount != null && entry.categoryAmount !== entry.amount ? entry.categoryAmount : null;
+    const parts = isMovement ? entry.splitCount ?? 0 : 0;
+    const isSplit = entry.status !== 'VOIDED' && (parts > 1 || portion !== null);
+    const detail = (entry.entryType === 'TRANSFER' ? [entry.paymentMethod.label, entry.description] : [entry.merchant ?? entry.description, entry.paymentMethod.label, portion !== null ? `Parte de ${formatMoney(entry.amount, entry.currency)}` : null]).filter(Boolean).join(' · ');
+    const item = { id: entry.id, type: isMovement ? 'transaction' as const : 'transfer' as const,
+      date: entry.economicDate, title: parts > 1 && portion === null ? `${entry.title} + ${parts - 1}` : entry.title, detail,
+      icon: isMovement ? categoryIcon(entry.title) : 'swap_horiz', amount: portion ?? entry.amount, currency: entry.currency,
+      isIncome: entry.nature === 'INCOME', isVoided: entry.status === 'VOIDED', badge: entry.status === 'VOIDED' ? 'Anulado' : !isMovement ? 'Transferencia' : isSplit ? 'Dividido' : null, isSplitBadge: isSplit };
     const last = days.at(-1);
     if (last?.date === item.date) last.items.push(item); else days.push({ date: item.date, items: [item] });
   });
