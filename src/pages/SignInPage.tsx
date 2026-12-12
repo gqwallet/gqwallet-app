@@ -31,7 +31,7 @@ export function SignInPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const user = await signIn({ email: email.trim(), password });
-    if (user) navigate(user.roles.includes('ADMINISTRATOR') ? PATHS.metrics : PATHS.dashboard, { replace: true });
+    if (user) navigate(PATHS.dashboard, { replace: true });
   };
 
   return (

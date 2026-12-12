@@ -1,5 +1,5 @@
 /**
- * Route guards: public-only, authenticated and administrator routes.
+ * Route guards: public-only and authenticated routes, and the role-based shell.
  *
  * @author G0nz4loQu3dena
  * @packageDocumentation
@@ -21,9 +21,9 @@ import { titleFor } from '@/navigation/titles';
  * ```
  */
 export function PublicOnly() {
-  const { status, isAdmin, isNewUser } = useAuth();
+  const { status, isNewUser } = useAuth();
   if (status === 'checking') return <Spinner />;
-  if (status === 'authenticated') return <Navigate to={isNewUser ? PATHS.onboarding : isAdmin ? PATHS.metrics : PATHS.dashboard} replace />;
+  if (status === 'authenticated') return <Navigate to={isNewUser ? PATHS.onboarding : PATHS.dashboard} replace />;
   return <Outlet />;
 }
 
@@ -45,6 +45,8 @@ export function RequireAuth() {
 
 /**
  * Wraps authenticated pages in the shell with the navigation of the user role.
+ * Administrators use the wallet like any registered user (with their own data only)
+ * and additionally get the Administración section with Métricas.
  *
  * @example
  * ```tsx
@@ -56,8 +58,7 @@ export function ShellLayout() {
   const { notify } = useToast();
   const location = useLocation();
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
-  const name = isAdmin ? 'Equipo GQWallet' : fullName || user?.email || 'Mi cuenta';
-  if (isAdmin && location.pathname !== PATHS.metrics) return <Navigate to={PATHS.metrics} replace />;
+  const name = fullName || user?.email || 'Mi cuenta';
   const handleSignOut = () => {
     void signOut().then(() => notify({ title: 'Sesión cerrada', detail: 'Vuelve cuando quieras.' }));
   };
@@ -66,8 +67,8 @@ export function ShellLayout() {
       title={titleFor(location.pathname)}
       sections={isAdmin ? ADMIN_NAVIGATION : USER_NAVIGATION}
       userName={name}
-      userDetail={isAdmin ? 'Administrador' : user?.email ?? ''}
-      userInitials={isAdmin ? 'AD' : initials(fullName || user?.email || 'GQ')}
+      userDetail={user?.email ?? ''}
+      userInitials={initials(fullName || user?.email || 'GQ')}
       onSignOut={handleSignOut}
     >
       <Outlet />
