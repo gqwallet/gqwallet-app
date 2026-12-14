@@ -31,7 +31,7 @@ export function Brand({ isInverse = false, isMarkOnly = false, className, size =
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <span className={cn('relative flex shrink-0 items-center justify-center', size === 'large' ? 'h-11 w-14' : 'h-9 w-11')}>
-        <Logomark size={size === 'large' ? 44 : 36} className="max-w-full shrink-0" />
+        <Logomark size={size === 'large' ? 44 : 36} isInverse={isInverse} className="max-w-full shrink-0" />
       </span>
       {!isMarkOnly && <span className={cn(size === 'large' ? 'text-headline' : 'text-title', isInverse ? 'text-content-on-primary' : 'text-content-primary')}><span className="font-bold">GQ</span><span className="font-normal">Wallet</span></span>}
     </span>

@@ -44,4 +44,12 @@ describe('Logomark', () => {
     expect(container.firstElementChild).toHaveClass('test-lockup');
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
+
+  it('draws the inverse lockup mark in white so it stays visible on primary backgrounds', () => {
+    const { container } = render(<Brand isInverse />);
+    const svg = container.querySelector('svg');
+    expect(svg?.querySelector('circle')).toHaveClass('stroke-white');
+    expect(svg?.querySelectorAll('rect')[2]).toHaveClass('fill-white');
+    expect(svg?.querySelector('circle')).not.toHaveClass('stroke-primary');
+  });
 });
