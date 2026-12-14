@@ -79,6 +79,7 @@ export function StatCard({ label, value, detail, actionLabel, tone = 'featured',
   const amount = /^(.*)(\.\d+)([^\d]*)$/.exec(value);
   const body = (
     <>
+      {isFeatured && <span aria-hidden="true" data-brand-ring className="pointer-events-none absolute -top-[46px] -right-[50px] -z-10 size-[120px] rounded-full border-[26px] border-white/12" />}
       <IconTile icon={icon ?? TILE_ICON[tone]} tone={iconTone ?? TILE_TONE[tone]} className="mb-2.5" />
       <span className={cn('text-body-s [overflow-wrap:anywhere]', size === 'report' ? 'min-h-8' : size === 'flow' ? 'min-h-8 lg:min-h-4' : 'min-h-4', isFeatured ? 'text-white/85' : 'text-content-secondary')}>{label}</span>
       <span data-stat-value className={cn('text-amount tabular-nums [overflow-wrap:anywhere]', VALUE[tone])}>{amount ? <>{amount[1]}<span className="text-[16px]">{amount[2]}</span>{amount[3]}</> : value}</span>
@@ -88,7 +89,7 @@ export function StatCard({ label, value, detail, actionLabel, tone = 'featured',
       </span>
     </>
   );
-  const classes = cn('group flex h-full min-h-kpi w-full min-w-0 flex-col gap-1 rounded-xl border p-4 text-left shadow-stat', isFeatured ? 'border-transparent' : 'border-line-subtle', SURFACE[tone], !informationTopic && className);
+  const classes = cn('group flex h-full min-h-kpi w-full min-w-0 flex-col gap-1 rounded-xl border p-4 text-left shadow-stat', isFeatured ? 'relative isolate overflow-hidden border-transparent' : 'border-line-subtle', SURFACE[tone], !informationTopic && className);
   const card = onClick ? (
     <button data-stat-card type="button" onClick={onClick} className={cn(classes, 'transition-[box-shadow,border-color] hover:border-accent-container-strong hover:shadow-card active:shadow-stat focus-visible:outline-2 focus-visible:outline-primary')}>
       {body}
