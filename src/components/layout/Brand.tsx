@@ -1,11 +1,10 @@
 /**
- * GQWallet logo: Bonny's portrait on a banknote with a coin, plus the product name.
+ * GQWallet lockup with the theme-aware studio mark and product name.
  *
  * @author G0nz4loQu3dena
  * @packageDocumentation
  */
-import logoMark from '@/assets/brand/logo-mark.png';
-import logoMarkDark from '@/assets/brand/logo-mark-dark.png';
+import { Logomark } from '@/components/ui/Logomark';
 import { cn } from '@/utils/cn';
 
 /** Props of {@link Brand}. */
@@ -21,7 +20,7 @@ export interface BrandProps {
 }
 
 /**
- * Renders the product logo; the dark appearance swaps in the mark tuned for dark surfaces.
+ * Renders the product logo with colors supplied by the current appearance tokens.
  *
  * @example
  * ```tsx
@@ -32,10 +31,9 @@ export function Brand({ isInverse = false, isMarkOnly = false, className, size =
   return (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <span className={cn('relative flex shrink-0 items-center justify-center', size === 'large' ? 'h-11 w-14' : 'h-9 w-11')}>
-        <img src={logoMark} alt="" aria-hidden="true" className={cn('size-full object-contain', isInverse ? 'hidden' : "[:root[data-theme='dark']_&]:hidden")} />
-        <img src={logoMarkDark} alt="" aria-hidden="true" className={cn('size-full object-contain', isInverse ? 'block' : "hidden [:root[data-theme='dark']_&]:block")} />
+        <Logomark size={size === 'large' ? 44 : 36} isInverse={isInverse} className="max-w-full shrink-0" />
       </span>
-      {!isMarkOnly && <span className={cn(size === 'large' ? 'text-headline' : 'text-title', isInverse ? 'text-content-on-primary' : 'text-content-primary')}>GQWallet</span>}
+      {!isMarkOnly && <span className={cn(size === 'large' ? 'text-headline' : 'text-title', isInverse ? 'text-content-on-primary' : 'text-content-primary')}><span className="font-bold">GQ</span><span className="font-normal">Wallet</span></span>}
     </span>
   );
 }
