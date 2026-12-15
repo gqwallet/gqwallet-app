@@ -1,13 +1,13 @@
 /**
- * Calendar sync and admin metrics endpoints (FR-013, FR-016).
+ * Calendar sync endpoints (FR-016).
  *
  * @author G0nz4loQu3dena
  * @packageDocumentation
  */
 import { apiClient } from '@/services/api-client';
-import type { CalendarLink, DailyTransactionCount, PlatformMetrics } from '@/types/platform';
+import type { CalendarLink } from '@/types/platform';
 
-/** Google Calendar link and aggregated platform metrics. */
+/** Google Calendar link. */
 export const platformService = {
   /**
    * Links Google Calendar with an OAuth authorization code and syncs three months.
@@ -33,23 +33,4 @@ export const platformService = {
    * @throws {@link ApiError} When the request fails.
    */
   unlink: (id: string) => apiClient.delete(`/calendar-links/${id}`),
-  /**
-   * Fetches registered and active users; administrators only.
-   *
-   * @param signal - Cancels the request.
-   * @returns The metrics.
-   * @throws {@link ApiError} When the request fails.
-   */
-  getMetrics: (signal?: AbortSignal) => apiClient.get<PlatformMetrics>('/metrics', { signal }),
-  /**
-   * Lists movements registered per day; administrators only.
-   *
-   * @param from - Start date.
-   * @param to - End date.
-   * @param signal - Cancels the request.
-   * @returns Daily counts.
-   * @throws {@link ApiError} When the request fails.
-   */
-  listDailyCounts: (from: string, to: string, signal?: AbortSignal) =>
-    apiClient.get<DailyTransactionCount[]>('/daily-transaction-counts', { params: { from, to }, signal }),
 };

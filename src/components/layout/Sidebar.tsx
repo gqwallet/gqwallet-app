@@ -60,15 +60,6 @@ export const USER_NAVIGATION: NavSection[] = [
   },
 ];
 
-/**
- * Navigation of an administrator: the full user navigation, since an administrator also
- * uses the wallet with their own data, plus the Administración section (FR-013).
- */
-export const ADMIN_NAVIGATION: NavSection[] = [
-  ...USER_NAVIGATION,
-  { title: 'Administración', items: [{ label: 'Métricas', icon: 'insights', to: PATHS.metrics }] },
-];
-
 /** Props of {@link Sidebar}. */
 export interface SidebarProps {
   /** Link groups. */

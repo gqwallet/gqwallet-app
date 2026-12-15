@@ -1,5 +1,5 @@
 /**
- * Tests of the session guards: home redirection and the role-based shell navigation.
+ * Tests of the session guards: home redirection and the shell navigation.
  *
  * @author G0nz4loQu3dena
  * @packageDocumentation
@@ -35,7 +35,6 @@ function renderShell(path: string) {
         <Route element={<ShellLayout />}>
           <Route path={PATHS.dashboard} element={<p>dashboard page</p>} />
           <Route path={PATHS.transactions} element={<p>transactions page</p>} />
-          <Route path={PATHS.metrics} element={<p>metrics page</p>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -44,32 +43,24 @@ function renderShell(path: string) {
 
 beforeEach(() => vi.resetAllMocks());
 
-it('lets an administrator use the wallet pages with the user menu plus the Métricas section', () => {
+it('gives an administrator the same wallet navigation as any user, without an admin section', () => {
   mockSession(true);
   renderShell(PATHS.transactions);
   expect(screen.getByText('transactions page')).toBeInTheDocument();
   const nav = screen.getByRole('navigation', { name: 'Menú principal' });
   expect(nav).toHaveTextContent('Dashboard');
   expect(nav).toHaveTextContent('Movimientos');
-  expect(nav).toHaveTextContent('Administración');
-  expect(screen.getByRole('link', { name: /Métricas/ })).toHaveAttribute('href', PATHS.metrics);
+  expect(nav).not.toHaveTextContent('Administración');
+  expect(screen.queryByRole('link', { name: /Métricas/ })).not.toBeInTheDocument();
   expect(nav).toHaveTextContent('Ana Torres');
   expect(nav).toHaveTextContent('ana@correo.pe');
-  expect(nav).not.toHaveTextContent('Equipo GQWallet');
 });
 
-it('still lets an administrator open the metrics page', () => {
-  mockSession(true);
-  renderShell(PATHS.metrics);
-  expect(screen.getByText('metrics page')).toBeInTheDocument();
-});
-
-it('keeps the Métricas section hidden from a registered user', () => {
+it('shows a registered user the wallet navigation', () => {
   mockSession(false);
   renderShell(PATHS.dashboard);
   expect(screen.getByText('dashboard page')).toBeInTheDocument();
-  expect(screen.queryByRole('link', { name: /Métricas/ })).not.toBeInTheDocument();
-  expect(screen.getByRole('navigation', { name: 'Menú principal' })).not.toHaveTextContent('Administración');
+  expect(screen.getByRole('navigation', { name: 'Menú principal' })).toHaveTextContent('Movimientos');
 });
 
 it.each([true, false])('sends a signed-in user (admin: %s) from public pages to the dashboard', (isAdmin) => {
@@ -81,7 +72,6 @@ it.each([true, false])('sends a signed-in user (admin: %s) from public pages to 
           <Route path={PATHS.signIn} element={<p>sign-in page</p>} />
         </Route>
         <Route path={PATHS.dashboard} element={<p>dashboard page</p>} />
-        <Route path={PATHS.metrics} element={<p>metrics page</p>} />
       </Routes>
     </MemoryRouter>,
   );

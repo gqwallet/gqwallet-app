@@ -44,7 +44,6 @@ export const PATHS = {
   availableBalance: '/dashboard/disponible',
   consolidated: '/dashboard/vista-consolidada',
   exchangeRate: '/dashboard/tipo-de-cambio',
-  metrics: '/metricas',
 } as const;
 
 /**

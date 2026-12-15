@@ -23,8 +23,4 @@ describe('platformService', () => {
     await platformService.unlink('l1');
     expect(apiClient.delete).toHaveBeenCalledWith('/calendar-links/l1');
   });
-  it('calls GET for getMetrics', async () => {
-    await platformService.getMetrics();
-    expect(apiClient.get).toHaveBeenCalledWith('/metrics', { signal: undefined });
-  });
 });
