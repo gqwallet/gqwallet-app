@@ -21,7 +21,6 @@ import { CalendarCallbackPage } from '@/pages/CalendarCallbackPage';
 import { CalendarPage } from '@/pages/CalendarPage';
 import { CategoriesPage } from '@/pages/CategoriesPage';
 import { ExportPage } from '@/pages/ExportPage';
-import { MetricsPage } from '@/pages/MetricsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { CardDetailPage } from '@/pages/CardDetailPage';
 import { CardFormPage } from '@/pages/CardFormPage';
@@ -94,7 +93,6 @@ export function AppRoutes() {
           <Route path={PATHS.categories} element={<CategoriesPage />} />
           <Route path={PATHS.exports} element={<ExportPage />} />
           <Route path={PATHS.profile} element={<ProfilePage />} />
-          <Route path={PATHS.metrics} element={<MetricsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to={PATHS.welcome} replace />} />

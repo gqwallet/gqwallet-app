@@ -33,7 +33,6 @@ const TITLES: Array<[string, string]> = [
   [PATHS.categories, 'Categorías'],
   [PATHS.exports, 'Exportar'],
   [PATHS.profile, 'Perfil'],
-  [PATHS.metrics, 'Métricas'],
 ];
 
 /**

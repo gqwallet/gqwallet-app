@@ -290,10 +290,3 @@ test('a user skips a monthly due without recording an expense or finishing the f
   await expect(page.getByRole('button', { name: 'Finalizar', exact: true })).toBeVisible();
   await expect(page.getByText('Omitido', { exact: true })).toHaveCount(0);
 });
-
-test('a registered user cannot open the admin metrics (FR-013)', async ({ page }) => {
-  await signUp(page, uniqueEmail('user'));
-  await page.getByRole('button', { name: 'Omitir por ahora' }).click();
-  await page.goto('/metricas');
-  await expect(page.getByText('No tienes acceso a esta sección')).toBeVisible();
-});
