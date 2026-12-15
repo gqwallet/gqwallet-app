@@ -20,7 +20,10 @@ test('an administrator uses the wallet like any user and has no admin pages here
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/movimientos');
   await expect(page).toHaveURL(/\/movimientos$/);
-  await expect(page.getByRole('navigation', { name: 'Menú principal' })).not.toContainText('Administración');
+  // The desktop sidebar and the mobile navigation differ; check the whole page so both viewports are covered.
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await expect(page.getByText('Administración', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Métricas/ })).toHaveCount(0);
   await page.goto('/metricas');
   await expect(page).not.toHaveURL(/\/metricas$/);
 });
