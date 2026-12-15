@@ -1,5 +1,6 @@
 /**
- * End-to-end check of an administrator: regular wallet use plus the metrics panel (FR-013).
+ * End-to-end check of an administrator: regular wallet use without an admin section. Platform
+ * administration (FR-013 metrics, bank catalog) moved to the GQ Gate console.
  *
  * @author G0nz4loQu3dena
  * @packageDocumentation
@@ -7,7 +8,7 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, promoteToAdmin, signUp, uniqueEmail } from './helpers.ts';
 
-test('an administrator uses the wallet like any user and also sees the metrics', async ({ page }) => {
+test('an administrator uses the wallet like any user and has no admin pages here', async ({ page }) => {
   const email = uniqueEmail('admin');
   await signUp(page, email);
   promoteToAdmin(email);
@@ -19,9 +20,7 @@ test('an administrator uses the wallet like any user and also sees the metrics',
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto('/movimientos');
   await expect(page).toHaveURL(/\/movimientos$/);
+  await expect(page.getByRole('navigation', { name: 'Menú principal' })).not.toContainText('Administración');
   await page.goto('/metricas');
-  await expect(page).toHaveURL(/\/metricas$/);
-  await expect(page.getByText('Usuarios registrados')).toBeVisible();
-  await expect(page.getByText(/Usuarios activos · 30 días/)).toBeVisible();
-  await expect(page.getByText('Movimientos registrados por día')).toBeVisible();
+  await expect(page).not.toHaveURL(/\/metricas$/);
 });

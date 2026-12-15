@@ -7,7 +7,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { AppShell, ADMIN_NAVIGATION, Spinner, USER_NAVIGATION } from '@/navigation/shell';
+import { AppShell, Spinner, USER_NAVIGATION } from '@/navigation/shell';
 import { initials } from '@/utils/format';
 import { PATHS } from '@/navigation/paths';
 import { titleFor } from '@/navigation/titles';
@@ -44,9 +44,9 @@ export function RequireAuth() {
 }
 
 /**
- * Wraps authenticated pages in the shell with the navigation of the user role.
- * Administrators use the wallet like any registered user (with their own data only)
- * and additionally get the Administración section with Métricas.
+ * Wraps authenticated pages in the shell with the wallet navigation. Administrators use the
+ * wallet like any registered user (with their own data only); platform administration
+ * (FR-013 metrics, bank catalog) lives in the GQ Gate console, not in this app.
  *
  * @example
  * ```tsx
@@ -54,7 +54,7 @@ export function RequireAuth() {
  * ```
  */
 export function ShellLayout() {
-  const { profile, user, isAdmin, signOut } = useAuth();
+  const { profile, user, signOut } = useAuth();
   const { notify } = useToast();
   const location = useLocation();
   const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
@@ -65,7 +65,7 @@ export function ShellLayout() {
   return (
     <AppShell
       title={titleFor(location.pathname)}
-      sections={isAdmin ? ADMIN_NAVIGATION : USER_NAVIGATION}
+      sections={USER_NAVIGATION}
       userName={name}
       userDetail={user?.email ?? ''}
       userInitials={initials(fullName || user?.email || 'GQ')}
